@@ -1,0 +1,14 @@
+# Mise en ligne sur Render : lu automatiquement à la création du « Blueprint ».
+services:
+  - type: web
+    name: rami-tallage
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      # Version figée : le serveur utilise une fonction de Node encore expérimentale.
+      - key: NODE_VERSION
+        value: 22.24.0

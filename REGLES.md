@@ -1,0 +1,79 @@
+# Règles du rami tallage
+
+Ce document fait référence : le moteur applique ce qui est écrit ici, et chaque règle importante a un test.
+
+## Vocabulaire
+
+- **Tiercé** : 3 ou 4 cartes de même valeur, de couleurs toutes différentes.
+- **Suivi** : au moins 3 cartes consécutives de la même couleur. L'as se place avant le 2 ou après le roi, jamais entre les deux : roi-as-2 est interdit.
+- **Libre** : se dit d'une combinaison sans joker **et** sans carte prise à un autre joueur.
+- **Taller** : poser ses combinaisons sur la table pour la première fois de la manche, avec assez de points.
+- **Finir**, ou **fermer** : clore la manche, toutes ses cartes étant agencées et la dernière jetée.
+
+## Matériel et distribution
+
+- 2 à 6 joueurs, 108 cartes : deux jeux de 52 et quatre jokers.
+- 14 cartes chacun, sauf le donneur qui en a 15. Il est tiré au sort, puis change à chaque manche.
+- Le donneur commence : il ne pioche pas et jette une carte de sa main.
+- Au premier tour de table, chacun peut à son tour ramasser cette carte, tant que personne ne l'a prise. Elle compte comme une carte piochée : on peut la garder en main, et elle ne rend pas une combinaison moins libre.
+
+## Déroulement d'un tour
+
+1. Prendre une carte : piocher, ou ramasser celle du joueur précédent.
+2. Si on le peut et si on le veut : taller, poser, compléter la table, récupérer un joker.
+3. Jeter une carte.
+
+### Piocher en avance
+
+- Un joueur peut piocher dès que le joueur précédent a pris sa carte, sans attendre qu'il ait jeté.
+- Les pioches se font donc toujours dans l'ordre, et peuvent s'enchaîner : A, puis B, puis C, etc.
+- Il faut avoir jeté sa carte du tour avant d'en reprendre une.
+- Une fois sa carte prise, chacun joue et jette quand il veut, même si le joueur précédent n'a pas encore jeté.
+
+### Ramasser
+
+- On ne peut ramasser que la carte du joueur précédent, et seulement si l'on n'avait pas de carte en trop (14 cartes, et non 15, avant d'avoir tallé) au moment où il l'a jetée.
+- Piocher fait renoncer à cette carte.
+- Au premier tour de table, seule la carte du donneur peut être ramassée.
+- Hors carte du donneur, la carte ramassée doit être posée pendant ce tour, soit en tallant, soit sur la table.
+- Tant qu'elle n'est pas posée, on peut la rendre et piocher à la place. Le joueur suivant attend ce choix.
+
+## Taller
+
+- Il faut au moins un tiercé libre et un suivi libre, pour taller comme pour finir.
+- Il faut **71 points ou plus**. Une combinaison avec joker compte 0. Celle qui contient la carte ramassée compte ses points, même si elle n'est pas libre.
+- Si quelqu'un a déjà tallé, il faut **strictement plus** que le meilleur total posé dans la manche.
+- Valeurs : de 2 à 10, la valeur de la carte. Valet, dame et roi valent 10. L'as vaut 10, sauf devant un 2, où il vaut 1.
+- Exception : si l'on finit d'un coup, aucun total n'est exigé. Le tiercé libre et le suivi libre restent obligatoires.
+
+## Après avoir tallé
+
+- On peut poser de nouvelles combinaisons et compléter toutes celles de la table.
+- On peut prendre un joker de la table en échange de la carte qu'il remplace.
+- Une combinaison contient au plus un joker.
+
+## Finir et compter
+
+- Pour finir, il faut toujours jeter une dernière carte.
+- Le joueur qui finit marque 0.
+- Un joueur qui a tallé marque 10 par carte restante et 20 par joker.
+- Un joueur qui n'a pas tallé marque 100.
+- La carte en trop, prise mais pas encore jetée quand la manche se termine, ne compte pas.
+- **Points doublés** pour tous les perdants si le joueur finit d'un coup, sans avoir tallé lors d'un tour précédent, en jetant un joker en dernière carte.
+
+## Fin de partie
+
+- La limite de points se choisit entre 51 et 2 147 483 647.
+- Un joueur qui atteint la limite est éliminé. Les autres continuent jusqu'à ce qu'il n'en reste qu'un.
+
+## Précisions
+
+- Un joker récupéré sur la table peut être gardé en main pour un tour suivant.
+- On peut compléter la table dans le tour même où l'on talle.
+- Pour finir d'un coup sans 71 points, toutes les cartes doivent tenir dans ses propres combinaisons, sans s'appuyer sur celles de la table.
+- Dans un tiercé de 3 cartes avec joker, l'une ou l'autre des deux couleurs manquantes permet de récupérer le joker.
+- Quand la pioche est vide, on remélange la défausse sauf sa dernière carte. S'il n'y a rien à remélanger, la manche est nulle.
+
+## Points supposés, à corriger si besoin
+
+1. Un joker déjà posé ne change plus de place.

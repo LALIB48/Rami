@@ -1,0 +1,51 @@
+// Les messages échangés entre la page et le serveur, et la vérification de ce qui arrive.
+
+import type { Coup, Vue } from '../../moteur/src/index.ts';
+
+export type MessageClient =
+  | { type: 'creer'; nom: string }
+  | { type: 'rejoindre'; code: string; nom: string; jeton: string | null }
+  | { type: 'lancer'; limite: number }
+  | { type: 'coup'; coup: Coup }
+  | { type: 'mancheSuivante' }
+  /** Envoyé de temps en temps pour qu'un hébergeur gratuit ne s'endorme pas en pleine partie. */
+  | { type: 'present' };
+
+export type Membre = { id: string; nom: string; connecte: boolean };
+
+export type MessageServeur =
+  /** `jeton` est le secret qui permet au joueur de retrouver sa place. */
+  | { type: 'bienvenue'; code: string; id: string; jeton: string }
+  | { type: 'etat'; code: string; /** Change à chaque distribution. */ donne: number; hote: string | null; membres: Membre[]; vue: Vue | null }
+  /** `fatal` : l'entrée dans le salon a échoué, il faut revenir à l'accueil. */
+  | { type: 'erreur'; message: string; fatal: boolean };
+
+const texte = (x: unknown): x is string => typeof x === 'string' && x.length <= 100;
+const textes = (x: unknown): x is string[] => Array.isArray(x) && x.length <= 20 && x.every(texte);
+const entier = (x: unknown): x is number => Number.isInteger(x);
+
+function coupValide(c: any): c is Coup {
+  switch (c?.type) {
+    case 'piocher': case 'ramasser': case 'rendre': return true;
+    case 'taller': return Array.isArray(c.combinaisons) && c.combinaisons.length <= 10 && c.combinaisons.every(textes);
+    case 'poser': return textes(c.cartes);
+    case 'completer': return entier(c.combinaison) && textes(c.cartes) && ['boolean', 'undefined'].includes(typeof c.auDebut);
+    case 'echangerJoker': return entier(c.combinaison) && texte(c.carte);
+    case 'jeter': return texte(c.carte);
+    default: return false;
+  }
+}
+
+/** Rend le message s'il a la bonne forme, sinon null. Rien de ce qui vient du réseau n'est cru sur parole. */
+export function lireMessage(brut: string): MessageClient | null {
+  let m: any;
+  try { m = JSON.parse(brut); } catch { return null; }
+  switch (m?.type) {
+    case 'creer': return texte(m.nom) ? m : null;
+    case 'rejoindre': return texte(m.code) && texte(m.nom) && (m.jeton === null || texte(m.jeton)) ? m : null;
+    case 'lancer': return typeof m.limite === 'number' ? m : null;
+    case 'coup': return coupValide(m.coup) ? m : null;
+    case 'mancheSuivante': case 'present': return m;
+    default: return null;
+  }
+}

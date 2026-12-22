@@ -1,0 +1,229 @@
+// Les coups. `jouer` est la seule porte d'entrée : elle reçoit une partie et un coup,
+// et rend la partie d'après, ou lève une ErreurRegle sans rien changer.
+//
+// L'idée centrale : les prises de carte se font toujours dans l'ordre de la table
+// (`manche.prochain`), mais tout le reste du tour est libre. Plusieurs joueurs
+// peuvent donc avoir leur carte du tour en main au même moment.
+
+import { melanger, type Carte, type Hasard } from './cartes.ts';
+import { completer, echangerJoker, estLibre, lireCombinaison, points } from './combinaisons.ts';
+import { ErreurRegle } from './erreur.ts';
+import type { Manche, Partie, Place } from './partie.ts';
+import { cloreManche } from './score.ts';
+
+export const SEUIL = 71;
+
+/** Les cartes sont désignées par leur id, les combinaisons par leur position sur la table. */
+export type Coup =
+  | { type: 'piocher' }
+  | { type: 'ramasser' }
+  | { type: 'rendre' }
+  | { type: 'taller'; combinaisons: string[][] }
+  | { type: 'poser'; cartes: string[] }
+  | { type: 'completer'; combinaison: number; cartes: string[]; auDebut?: boolean }
+  | { type: 'echangerJoker'; combinaison: number; carte: string }
+  | { type: 'jeter'; carte: string };
+
+function exiger(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new ErreurRegle(message);
+}
+
+const suivant = (m: Manche, i: number) => (i + 1) % m.places.length;
+
+/** Vrai si le joueur peut prendre une carte maintenant. */
+export function peutPrendre(m: Manche, place: Place): boolean {
+  return !m.resultat && m.places[m.prochain] === place && place.carteDuTour === null;
+}
+
+/**
+ * Id de la carte de la défausse que ce joueur pourrait ramasser à son tour, ou null.
+ * Au premier tour de table, c'est uniquement celle du donneur ; ensuite, celle du joueur précédent.
+ */
+export const carteOfferte = (m: Manche, place: Place): string | null =>
+  place.prises === 0 ? m.carteDonneur : m.offre;
+
+export function peutRamasser(m: Manche, place: Place): boolean {
+  return peutPrendre(m, place) && carteOfferte(m, place) !== null;
+}
+
+export function jouer(avant: Partie, joueur: string, coup: Coup, hasard: Hasard): Partie {
+  const partie = structuredClone(avant);
+  const m = partie.manche;
+  exiger(!m.resultat, 'La manche est finie.');
+  const position = m.places.findIndex((p) => p.id === joueur);
+  const place = m.places[position];
+  exiger(place, 'Tu ne joues pas cette manche.');
+
+  switch (coup.type) {
+    case 'piocher': piocher(partie, place, hasard); break;
+    case 'ramasser': ramasser(m, place); break;
+    case 'rendre': rendre(m, place); break;
+    case 'taller': taller(m, place, coup.combinaisons); break;
+    case 'poser': poser(m, place, coup.cartes); break;
+    case 'completer': completerTable(m, place, coup.combinaison, coup.cartes, coup.auDebut); break;
+    case 'echangerJoker': recupererJoker(m, place, coup.combinaison, coup.carte); break;
+    case 'jeter': jeter(partie, place, position, coup.carte); break;
+    default: throw new ErreurRegle('Coup inconnu.');
+  }
+  return partie;
+}
+
+// --- Prendre une carte ---
+
+function exigerPrise(m: Manche, place: Place): void {
+  exiger(place.carteDuTour === null, "Jette d'abord ta carte.");
+  exiger(peutPrendre(m, place), "Le joueur précédent n'a pas encore pris sa carte.");
+}
+
+function passerAuSuivant(m: Manche, place: Place): void {
+  place.prises++;
+  m.offre = null;
+  m.prochain = suivant(m, m.prochain);
+}
+
+function piocher(partie: Partie, place: Place, hasard: Hasard): void {
+  const m = partie.manche;
+  exigerPrise(m, place);
+  if (!m.pioche.length) {
+    m.pioche = melanger(m.defausse.slice(0, -1), hasard);
+    m.defausse = m.defausse.slice(-1);
+  }
+  const carte = m.pioche.pop();
+  if (!carte) return cloreManche(partie, null, false);
+  place.main.push(carte);
+  place.carteDuTour = carte.id;
+  // Le donneur reprend une carte : le premier tour de table est fini.
+  if (place.prises > 0) m.carteDonneur = null;
+  passerAuSuivant(m, place);
+}
+
+function ramasser(m: Manche, place: Place): void {
+  exigerPrise(m, place);
+  const id = carteOfferte(m, place);
+  exiger(id, place.prises > 0 ? 'Tu ne peux pas prendre la carte du joueur précédent.'
+    : 'Au premier tour, on ne ramasse que la carte du donneur.');
+  const i = m.defausse.findIndex((c) => c.id === id);
+  const carte = m.defausse.splice(i, 1)[0]!;
+  place.main.push(carte);
+  place.carteDuTour = carte.id;
+  if (place.prises === 0) {
+    // La carte du donneur se prend comme si on l'avait piochée : aucune obligation de la poser.
+    m.carteDonneur = null;
+    return passerAuSuivant(m, place);
+  }
+  place.doitPoser = true;
+  // `prochain` n'avance qu'une fois la carte posée : le suivant attend ce choix.
+}
+
+function rendre(m: Manche, place: Place): void {
+  exiger(place.doitPoser, "Tu n'as pas de carte ramassée à rendre.");
+  m.defausse.push(...retirer(place, [place.carteDuTour!]));
+  place.carteDuTour = null;
+  place.doitPoser = false;
+}
+
+// --- Poser des cartes ---
+
+/** Retire des cartes de la main et les rend, dans l'ordre demandé. */
+function retirer(place: Place, ids: readonly string[]): Carte[] {
+  return ids.map((id) => {
+    const i = place.main.findIndex((c) => c.id === id);
+    exiger(i >= 0, "Cette carte n'est pas dans ta main.");
+    return place.main.splice(i, 1)[0]!;
+  });
+}
+
+/** Retire des cartes pour les mettre sur la table, avec les vérifications communes. */
+function sortir(m: Manche, place: Place, ids: readonly string[]): Carte[] {
+  exiger(place.carteDuTour !== null, "Prends d'abord une carte.");
+  exiger(!place.doitPoser || ids.includes(place.carteDuTour), "Pose d'abord la carte ramassée, ou rends-la.");
+  const cartes = retirer(place, ids);
+  exiger(place.main.length > 0, 'Garde une carte à jeter pour finir.');
+  if (place.doitPoser) {
+    place.doitPoser = false;
+    m.carteDonneur = null; // le premier tour de table est fini
+    passerAuSuivant(m, place);
+  }
+  return cartes;
+}
+
+function taller(m: Manche, place: Place, groupes: readonly string[][]): void {
+  exiger(!place.aTalle, 'Tu as déjà tallé.');
+  const ramassee = place.doitPoser ? place.carteDuTour : null;
+  const cartes = sortir(m, place, groupes.flat());
+  const combinaisons = groupes.map((g) => {
+    const c = lireCombinaison(cartes.splice(0, g.length));
+    exiger(c, 'Une des combinaisons ne forme ni un tiercé ni un suivi.');
+    return c;
+  });
+  for (const [type, nom] of [['tierce', 'tiercé'], ['suivi', 'suivi']] as const) {
+    exiger(combinaisons.some((c) => c.type === type && estLibre(c, ramassee)),
+      `Il faut un ${nom} libre pour taller : sans joker ni carte ramassée.`);
+  }
+  const total = combinaisons.reduce((somme, c) => somme + points(c), 0);
+  const finitDUnCoup = place.main.length === 1;
+  if (!finitDUnCoup) {
+    if (m.record === null) exiger(total >= SEUIL, `Tu as ${total} points : il en faut au moins ${SEUIL}.`);
+    else exiger(total > m.record, `Tu as ${total} points : il en faut plus de ${m.record}.`);
+  }
+  // Un joueur qui finit d'un coup sous le seuil ne doit pas abaisser la barre.
+  if (total >= SEUIL) m.record = Math.max(m.record ?? 0, total);
+  m.table.push(...combinaisons);
+  place.aTalle = true;
+  place.vientDeTaller = true;
+}
+
+function poser(m: Manche, place: Place, ids: readonly string[]): void {
+  exiger(place.aTalle, "Il faut d'abord taller.");
+  const c = lireCombinaison(sortir(m, place, ids));
+  exiger(c, 'Ces cartes ne forment ni un tiercé ni un suivi.');
+  m.table.push(c);
+}
+
+function completerTable(m: Manche, place: Place, i: number, ids: readonly string[], auDebut?: boolean): void {
+  exiger(place.aTalle, "Il faut d'abord taller.");
+  const cible = m.table[i];
+  exiger(cible, "Cette combinaison n'existe pas.");
+  const c = completer(cible, sortir(m, place, ids), auDebut);
+  exiger(c, 'Ces cartes ne vont pas sur cette combinaison.');
+  m.table[i] = c;
+}
+
+function recupererJoker(m: Manche, place: Place, i: number, id: string): void {
+  exiger(place.aTalle, "Il faut d'abord taller.");
+  exiger(place.carteDuTour !== null, "Prends d'abord une carte.");
+  const cible = m.table[i];
+  const carte = place.main.find((c) => c.id === id);
+  exiger(cible, "Cette combinaison n'existe pas.");
+  exiger(carte, "Cette carte n'est pas dans ta main.");
+  const echange = echangerJoker(cible, carte);
+  exiger(echange, 'Cette carte ne remplace pas de joker ici.');
+  // Le joker entre avant que la carte sorte : la main ne passe jamais par zéro carte.
+  place.main.push(echange.joker);
+  sortir(m, place, [id]);
+  m.table[i] = echange.combinaison;
+}
+
+// --- Jeter ---
+
+function jeter(partie: Partie, place: Place, position: number, id: string): void {
+  const m = partie.manche;
+  exiger(place.carteDuTour !== null, "Prends d'abord une carte.");
+  exiger(!place.doitPoser, "Pose d'abord la carte ramassée, ou rends-la.");
+  const carte = retirer(place, [id])[0]!;
+  m.defausse.push(carte);
+  const dUnCoup = place.vientDeTaller;
+  place.carteDuTour = null;
+  place.vientDeTaller = false;
+  if (!place.main.length) return cloreManche(partie, place.id, dUnCoup && carte.joker);
+
+  // La toute première carte du donneur est proposée à chacun, à son premier tour.
+  if (position === 0 && place.prises === 1) {
+    m.carteDonneur = carte.id;
+    return;
+  }
+  // Le joueur suivant ne peut ramasser que s'il attend sa carte à cet instant précis.
+  // S'il a déjà pioché, ou s'il lui reste sa carte du tour précédent, c'est perdu.
+  const apres = suivant(m, position);
+  if (m.prochain === apres && m.places[apres]!.carteDuTour === null) m.offre = carte.id;
+}

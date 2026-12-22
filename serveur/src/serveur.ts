@@ -1,0 +1,99 @@
+// Le réseau : sert la page du jeu, et relie chaque connexion à son salon.
+
+import { randomInt } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import { stripTypeScriptTypes } from 'node:module';
+import { WebSocketServer, type WebSocket } from 'ws';
+import { ErreurRegle } from '../../moteur/src/index.ts';
+import { lireMessage, type MessageServeur } from './protocole.ts';
+import { Salon, type Connexion } from './salon.ts';
+
+const RACINE = new URL('../../', import.meta.url);
+const HEURE = 3_600_000;
+/** Code de fermeture : la même place a été ouverte ailleurs, il ne faut pas se reconnecter. */
+const REMPLACEE = 4000;
+
+/** Les seuls fichiers servis. Le TypeScript devient du JavaScript en retirant ses types. */
+async function fichier(chemin: string): Promise<{ type: string; contenu: string } | null> {
+  const lire = (f: string) => readFile(new URL(f, RACINE), 'utf8');
+  if (chemin === '/') return { type: 'text/html', contenu: await lire('client/index.html') };
+  if (chemin === '/style.css') return { type: 'text/css', contenu: await lire('client/style.css') };
+  if (/^\/(client|moteur)\/src\/[a-z]+\.ts$/.test(chemin)) {
+    return { type: 'text/javascript', contenu: stripTypeScriptTypes(await lire(chemin.slice(1))) };
+  }
+  return null;
+}
+
+export function creerServeur(): { http: Server; salons: Map<string, Salon> } {
+  const salons = new Map<string, Salon>();
+
+  const nouveauSalon = (): Salon => {
+    const lettres = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // sans I, L ni O, faciles à confondre
+    let code: string;
+    do code = Array.from({ length: 5 }, () => lettres[randomInt(lettres.length)]).join(''); while (salons.has(code));
+    const salon = new Salon(code);
+    salons.set(code, salon);
+    return salon;
+  };
+
+  const http = createServer(async (req, res) => {
+    try {
+      const f = await fichier(new URL(req.url ?? '/', 'http://x').pathname);
+      if (!f) return void res.writeHead(404).end('Introuvable');
+      res.writeHead(200, { 'content-type': `${f.type}; charset=utf-8`, 'cache-control': 'no-cache' }).end(f.contenu);
+    } catch (e) {
+      console.error(e);
+      res.writeHead(500).end('Erreur du serveur');
+    }
+  });
+
+  const wss = new WebSocketServer({ server: http, maxPayload: 16_384 });
+  const vivantes = new WeakSet<WebSocket>();
+
+  wss.on('connection', (ws) => {
+    let place: { salon: Salon; id: string } | null = null;
+    const connexion: Connexion = {
+      envoyer: (m: MessageServeur) => ws.send(JSON.stringify(m)),
+      remplacer: () => ws.close(REMPLACEE),
+    };
+    vivantes.add(ws);
+    ws.on('pong', () => vivantes.add(ws));
+    ws.on('error', () => ws.terminate());
+    ws.on('close', () => place?.salon.sortir(place.id, connexion));
+    ws.on('message', (donnees) => {
+      try {
+        const m = lireMessage(donnees.toString());
+        if (!m) throw new ErreurRegle('Message illisible.');
+        if (m.type === 'present') return;
+        if (m.type === 'creer' || m.type === 'rejoindre') {
+          if (place) throw new ErreurRegle('Tu es déjà dans un salon.');
+          const salon = m.type === 'creer' ? nouveauSalon() : salons.get(m.code.trim().toUpperCase());
+          if (!salon) throw new ErreurRegle("Ce salon n'existe pas ou plus.");
+          place = { salon, id: salon.entrer(m.nom, m.type === 'rejoindre' ? m.jeton : null, connexion) };
+          return;
+        }
+        if (!place) throw new ErreurRegle("Entre d'abord dans un salon.");
+        if (m.type === 'lancer') place.salon.lancer(place.id, m.limite);
+        else if (m.type === 'coup') place.salon.coup(place.id, m.coup);
+        else place.salon.mancheSuivante(place.id);
+      } catch (e) {
+        if (!(e instanceof ErreurRegle)) console.error(e);
+        const message = e instanceof ErreurRegle ? e.message : 'Erreur du serveur.';
+        connexion.envoyer({ type: 'erreur', message, fatal: !place });
+      }
+    });
+  });
+
+  // Toutes les 30 s : repère les connexions mortes et oublie les salons vides depuis 2 h.
+  const entretien = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!vivantes.delete(ws)) ws.terminate();
+      else ws.ping();
+    }
+    for (const [code, s] of salons) if (s.videDepuis && Date.now() - s.videDepuis > 2 * HEURE) salons.delete(code);
+  }, 30_000);
+  http.on('close', () => clearInterval(entretien));
+
+  return { http, salons };
+}
