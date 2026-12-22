@@ -14,6 +14,18 @@ export function garderPlace(place: Place | null): void {
   else sessionStorage.removeItem(CLE);
 }
 
+const CLE_COPIE = 'rami-partie';
+/** La copie chiffrée de la partie, partagée par tous les onglets et gardée même navigateur fermé. */
+export function garderCopie(code: string, sauvegarde: string): void {
+  try { localStorage.setItem(CLE_COPIE, JSON.stringify({ code, sauvegarde })); } catch { /* stockage refusé : tant pis */ }
+}
+export function lireCopie(code: string): string | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(CLE_COPIE) ?? 'null');
+    return c?.code === code.trim().toUpperCase() ? c.sauvegarde : null;
+  } catch { return null; }
+}
+
 let ws: WebSocket | null = null;
 
 export function connecter(premier: () => MessageClient, recevoir: (m: MessageServeur) => void, etat: (texte: string) => void): void {
@@ -23,7 +35,7 @@ export function connecter(premier: () => MessageClient, recevoir: (m: MessageSer
   w.onclose = (e) => {
     if (w !== ws) return; // fermée volontairement
     if (e.code === 4000) return etat('Ta place est ouverte dans un autre onglet.');
-    etat('Connexion perdue, nouvel essai…');
+    etat('Connexion au serveur… S’il dormait, il lui faut environ une minute. La partie est gardée.');
     setTimeout(() => { if (w === ws) connecter(premier, recevoir, etat); }, 1500);
   };
 }

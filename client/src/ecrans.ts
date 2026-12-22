@@ -14,7 +14,7 @@ export function accueil(entrer: (demande: MessageClient) => void): Node[] {
     if (!jeu.nom) { dire('Choisis un pseudo.'); return pseudo.focus(); }
     entrer(demande());
   };
-  const rejoindre = aller(() => ({ type: 'rejoindre', code: code.value, nom: jeu.nom, jeton: null }));
+  const rejoindre = aller(() => ({ type: 'rejoindre', code: code.value, nom: jeu.nom, jeton: null, sauvegarde: null }));
   const creer = aller(() => ({ type: 'creer', nom: jeu.nom }));
   const invite = !!code.value;
   pseudo.onkeydown = code.onkeydown = (e) => { if (e.key === 'Enter') (code.value ? rejoindre : creer)(); };

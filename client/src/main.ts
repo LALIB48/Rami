@@ -3,7 +3,7 @@
 import type { Vue } from '../../moteur/src/index.ts';
 import type { MessageClient, MessageServeur } from '../../serveur/src/protocole.ts';
 import { animer, photographier } from './animations.ts';
-import { connecter, fermer, garderPlace, lirePlace } from './connexion.ts';
+import { connecter, fermer, garderCopie, garderPlace, lireCopie, lirePlace } from './connexion.ts';
 import { accueil, panneau, salon } from './ecrans.ts';
 import { afficher, agir, dire, jeu } from './jeu.ts';
 import { lireTouche } from './raccourcis.ts';
@@ -12,10 +12,15 @@ import { table } from './table.ts';
 
 const app = document.getElementById('app')!;
 
+const CLE_NOM = 'rami-pseudo';
+
 function entrer(demande: MessageClient): void {
+  try { localStorage.setItem(CLE_NOM, jeu.nom); } catch { /* tant pis */ }
+  // Refait à chaque essai : après une coupure, on reprend sa place avec la copie la plus récente.
   connecter(() => {
     const place = lirePlace();
-    return place ? { type: 'rejoindre', ...place } : demande;
+    const m: MessageClient = place ? { type: 'rejoindre', ...place, sauvegarde: null } : demande;
+    return m.type === 'rejoindre' ? { ...m, sauvegarde: lireCopie(m.code) } : m;
   }, recevoir, afficher);
 }
 
@@ -30,6 +35,7 @@ function recevoir(m: MessageServeur): void {
   } else {
     if (m.donne !== jeu.etat?.donne) jeu.rangement = new Rangement();
     jeu.etat = m;
+    garderCopie(m.code, m.sauvegarde);
     jeu.cibles = null; // la table a pu changer
     jeu.rangement.synchroniser(m.vue?.main.map((c) => c.id) ?? [], m.vue?.carteDuTour ?? null);
     dessiner();
@@ -123,8 +129,9 @@ const place = lirePlace();
 const codeLien = new URLSearchParams(location.search).get('salon');
 if (place && (!codeLien || codeLien === place.code)) {
   jeu.nom = place.nom;
-  entrer({ type: 'rejoindre', ...place });
+  entrer({ type: 'rejoindre', ...place, sauvegarde: null });
 } else {
+  try { jeu.nom = localStorage.getItem(CLE_NOM) ?? ''; } catch { /* tant pis */ }
   garderPlace(null);
   dessiner();
 }

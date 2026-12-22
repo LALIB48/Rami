@@ -19,8 +19,8 @@ before(async () => {
 after(() => { ouverts.forEach((w) => w.terminate()); http.close(); });
 
 type De<T> = Extract<MessageServeur, { type: T }>;
-async function client() {
-  const ws = new WebSocket(`ws://${adresse}`);
+async function client(ou = adresse) {
+  const ws = new WebSocket(`ws://${ou}`);
   ouverts.push(ws);
   const recus: MessageServeur[] = [];
   ws.on('message', (d) => recus.push(JSON.parse(d.toString())));
@@ -46,7 +46,7 @@ async function salonDe(...noms: string[]) {
   const joueurs = [{ ...hote, ...b }];
   for (const nom of noms.slice(1)) {
     const c = await client();
-    c.dire({ type: 'rejoindre', code: b.code.toLowerCase(), nom, jeton: null });
+    c.dire({ type: 'rejoindre', code: b.code.toLowerCase(), nom, jeton: null, sauvegarde: null });
     joueurs.push({ ...c, ...(await c.attendre('bienvenue')) });
   }
   return joueurs;
@@ -88,7 +88,7 @@ test('on retrouve sa place et sa main après une coupure', async () => {
   b!.ws.close();
   await a!.attendre('etat', (m) => m.membres.some((x) => !x.connecte));
   const c = await client();
-  c.dire({ type: 'rejoindre', code: b!.code, nom: 'B', jeton: b!.jeton });
+  c.dire({ type: 'rejoindre', code: b!.code, nom: 'B', jeton: b!.jeton, sauvegarde: null });
   assert.equal((await c.attendre('bienvenue')).id, b!.id);
   assert.deepEqual((await c.attendre('etat')).vue!.main, avant);
 });
@@ -96,9 +96,9 @@ test('on retrouve sa place et sa main après une coupure', async () => {
 test('pseudo déjà pris, salon inconnu, message illisible', async () => {
   const [a] = await salonDe('Bill');
   const c = await client();
-  c.dire({ type: 'rejoindre', code: a!.code, nom: 'bill', jeton: null });
+  c.dire({ type: 'rejoindre', code: a!.code, nom: 'bill', jeton: null, sauvegarde: null });
   assert.match((await c.attendre('erreur')).message, /déjà pris/);
-  c.dire({ type: 'rejoindre', code: 'ZZZZZ', nom: 'X', jeton: null });
+  c.dire({ type: 'rejoindre', code: 'ZZZZZ', nom: 'X', jeton: null, sauvegarde: null });
   assert.match((await c.attendre('erreur')).message, /existe pas/);
   c.dire({ type: 'present' }); // accepté en silence
   for (const m of ['pas du json', 'null', '{"type":"coup","coup":{"type":"taller","combinaisons":[1]}}']) {
@@ -112,4 +112,65 @@ test('le serveur ne sert que les fichiers du jeu', async () => {
   assert.equal(await code('/'), 200);
   assert.equal(await code('/moteur/src/index.ts'), 200);
   for (const c of ['/package.json', '/serveur/src/salon.ts', '/moteur/src/..%2f..%2fpackage.json']) assert.equal(await code(c), 404);
+});
+
+/** Un autre serveur, à la mémoire vide : ce que devient Render après une sieste. */
+async function redemarrer(secret?: string) {
+  const s = creerServeur(secret);
+  s.http.listen(0);
+  await once(s.http, 'listening');
+  after(() => s.http.close());
+  return { ...s, adresse: `localhost:${(s.http.address() as AddressInfo).port}` };
+}
+
+test('la partie reprend sur un serveur redémarré, avec la copie la plus récente', async () => {
+  const un = await redemarrer('secret');
+  const [a, b] = [await client(un.adresse), await client(un.adresse)];
+  a.dire({ type: 'creer', nom: 'Bill' });
+  const ba = await a.attendre('bienvenue');
+  b.dire({ type: 'rejoindre', code: ba.code, nom: 'Inès', jeton: null, sauvegarde: null });
+  const bb = await b.attendre('bienvenue');
+  a.dire({ type: 'lancer', limite: 500 });
+  const vieille = (await a.attendre('etat', (m) => !!m.vue)).sauvegarde;
+  await b.attendre('etat', (m) => !!m.vue);
+
+  // Le deuxième joueur pioche : sa copie est plus récente que `vieille`
+  const donneur = un.salons.get(ba.code)!.partie!.donneur;
+  const [autre, badge] = donneur === ba.id ? [b, bb] : [a, ba];
+  autre.dire({ type: 'coup', coup: { type: 'piocher' } });
+  const etat = await autre.attendre('etat', (m) => m.vue?.main.length === 15);
+  const main = etat.vue!.main;
+  assert.ok(!etat.sauvegarde.includes(main[0]!.id));
+
+  const deux = await redemarrer('secret');
+  const x = await client(deux.adresse);
+  const absent = badge === ba ? bb : ba;
+  x.dire({ type: 'rejoindre', code: ba.code, nom: 'x', jeton: absent.jeton, sauvegarde: vieille });
+  assert.equal((await x.attendre('bienvenue')).id, absent.id);
+  const y = await client(deux.adresse);
+  y.dire({ type: 'rejoindre', code: ba.code, nom: 'y', jeton: badge.jeton, sauvegarde: etat.sauvegarde });
+  const repris = await y.attendre('etat', (m) => !!m.vue);
+  assert.deepEqual(repris.vue!.main, main);
+  assert.equal(repris.membres.every((m) => m.connecte), true);
+
+  // Dès qu'on a rejoué, une copie d'avant ne peut plus rien écraser
+  y.dire({ type: 'coup', coup: { type: 'jeter', carte: main[0]!.id } });
+  await y.attendre('etat', (m) => m.vue?.main.length === 14);
+  y.ws.close();
+  const z = await client(deux.adresse);
+  z.dire({ type: 'rejoindre', code: ba.code, nom: 'z', jeton: badge.jeton, sauvegarde: etat.sauvegarde });
+  assert.equal((await z.attendre('etat')).vue!.main.length, 14);
+});
+
+test('une copie falsifiée ou faite avec une autre clé est refusée', async () => {
+  const un = await redemarrer('secret');
+  const a = await client(un.adresse);
+  a.dire({ type: 'creer', nom: 'Bill' });
+  const { code, sauvegarde } = await a.attendre('etat');
+  const essais: [string, string][] = [['autre', sauvegarde], ['secret', `A${sauvegarde.slice(1)}`.replace(/^AA/, 'BB')], ['secret', 'nimporte']];
+  for (const [cle, copie] of essais) {
+    const c = await client((await redemarrer(cle)).adresse);
+    c.dire({ type: 'rejoindre', code, nom: 'Bill', jeton: null, sauvegarde: copie });
+    assert.match((await c.attendre('erreur')).message, /existe pas/);
+  }
 });

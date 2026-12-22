@@ -7,6 +7,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { ErreurRegle } from '../../moteur/src/index.ts';
 import { lireMessage, type MessageServeur } from './protocole.ts';
+import { Coffre } from './sauvegarde.ts';
 import { Salon, type Connexion } from './salon.ts';
 
 const RACINE = new URL('../../', import.meta.url);
@@ -25,16 +26,31 @@ async function fichier(chemin: string): Promise<{ type: string; contenu: string 
   return null;
 }
 
-export function creerServeur(): { http: Server; salons: Map<string, Salon> } {
+/** `secret` chiffre les sauvegardes : il doit rester le même d'un démarrage à l'autre. */
+export function creerServeur(secret?: string): { http: Server; salons: Map<string, Salon> } {
   const salons = new Map<string, Salon>();
+  const coffre = new Coffre(secret);
 
   const nouveauSalon = (): Salon => {
     const lettres = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // sans I, L ni O, faciles à confondre
     let code: string;
     do code = Array.from({ length: 5 }, () => lettres[randomInt(lettres.length)]).join(''); while (salons.has(code));
-    const salon = new Salon(code);
+    const salon = new Salon(code, coffre);
     salons.set(code, salon);
     return salon;
+  };
+
+  /** Le salon demandé, repris au besoin depuis la copie du joueur si le serveur a redémarré. */
+  const retrouver = (codeBrut: string, sauvegarde: string | null): Salon | null => {
+    const code = codeBrut.trim().toUpperCase();
+    const ouvert = salons.get(code);
+    if (ouvert) {
+      if (sauvegarde) ouvert.completer(sauvegarde);
+      return ouvert;
+    }
+    const repris = sauvegarde ? Salon.reprendre(code, sauvegarde, coffre) : null;
+    if (repris) salons.set(code, repris);
+    return repris;
   };
 
   const http = createServer(async (req, res) => {
@@ -48,7 +64,7 @@ export function creerServeur(): { http: Server; salons: Map<string, Salon> } {
     }
   });
 
-  const wss = new WebSocketServer({ server: http, maxPayload: 16_384 });
+  const wss = new WebSocketServer({ server: http, maxPayload: 65_536 });
   const vivantes = new WeakSet<WebSocket>();
 
   wss.on('connection', (ws) => {
@@ -68,7 +84,7 @@ export function creerServeur(): { http: Server; salons: Map<string, Salon> } {
         if (m.type === 'present') return;
         if (m.type === 'creer' || m.type === 'rejoindre') {
           if (place) throw new ErreurRegle('Tu es déjà dans un salon.');
-          const salon = m.type === 'creer' ? nouveauSalon() : salons.get(m.code.trim().toUpperCase());
+          const salon = m.type === 'creer' ? nouveauSalon() : retrouver(m.code, m.sauvegarde);
           if (!salon) throw new ErreurRegle("Ce salon n'existe pas ou plus.");
           place = { salon, id: salon.entrer(m.nom, m.type === 'rejoindre' ? m.jeton : null, connexion) };
           return;

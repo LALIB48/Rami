@@ -12,3 +12,6 @@ services:
       # Version figée : le serveur utilise une fonction de Node encore expérimentale.
       - key: NODE_VERSION
         value: 22.24.0
+      # Chiffre les copies de partie gardées par les joueurs. Créée une fois par Render, puis conservée.
+      - key: CLE_SAUVEGARDE
+        generateValue: true

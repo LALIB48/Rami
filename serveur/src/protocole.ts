@@ -4,7 +4,7 @@ import type { Coup, Vue } from '../../moteur/src/index.ts';
 
 export type MessageClient =
   | { type: 'creer'; nom: string }
-  | { type: 'rejoindre'; code: string; nom: string; jeton: string | null }
+  | { type: 'rejoindre'; code: string; nom: string; jeton: string | null; /** Copie de la partie, si le serveur l'a perdue. */ sauvegarde: string | null }
   | { type: 'lancer'; limite: number }
   | { type: 'coup'; coup: Coup }
   | { type: 'mancheSuivante' }
@@ -16,7 +16,8 @@ export type Membre = { id: string; nom: string; connecte: boolean };
 export type MessageServeur =
   /** `jeton` est le secret qui permet au joueur de retrouver sa place. */
   | { type: 'bienvenue'; code: string; id: string; jeton: string }
-  | { type: 'etat'; code: string; /** Change à chaque distribution. */ donne: number; hote: string | null; membres: Membre[]; vue: Vue | null }
+  | { type: 'etat'; code: string; /** Change à chaque distribution. */ donne: number; hote: string | null; membres: Membre[]; vue: Vue | null;
+    /** Copie chiffrée du salon, à garder et à rendre en cas de redémarrage du serveur. */ sauvegarde: string }
   /** `fatal` : l'entrée dans le salon a échoué, il faut revenir à l'accueil. */
   | { type: 'erreur'; message: string; fatal: boolean };
 
@@ -42,7 +43,8 @@ export function lireMessage(brut: string): MessageClient | null {
   try { m = JSON.parse(brut); } catch { return null; }
   switch (m?.type) {
     case 'creer': return texte(m.nom) ? m : null;
-    case 'rejoindre': return texte(m.code) && texte(m.nom) && (m.jeton === null || texte(m.jeton)) ? m : null;
+    case 'rejoindre': return texte(m.code) && texte(m.nom) && (m.jeton === null || texte(m.jeton))
+      && (m.sauvegarde === null || (typeof m.sauvegarde === 'string' && m.sauvegarde.length <= 50_000)) ? m : null;
     case 'lancer': return typeof m.limite === 'number' ? m : null;
     case 'coup': return coupValide(m.coup) ? m : null;
     case 'mancheSuivante': case 'present': return m;
