@@ -68,12 +68,67 @@ test('un groupe bouge d’un bloc, et on passe par-dessus', () => {
   grouper(r, 'bc');
   r.selectionner('b');
   assert.deepEqual(r.visees(), ['b', 'c']);
+  r.basculer('c'); // les deux cartes tenues : c'est le groupe qui bouge
   r.avancer(1);
   assert.equal(suite(r), 'adbce');
   r.selectionner('a');
   r.avancer(1);
   r.avancer(1);
   assert.equal(suite(r), 'dbcae');
+});
+
+test('une carte seule change de place dans son groupe, puis emmène le groupe au bord', () => {
+  const r = main('a b c d e f');
+  grouper(r, 'bcd');
+  r.selectionner('b');
+  r.avancer(1);
+  assert.equal(suite(r), 'acbdef');
+  assert.deepEqual(r.groupes, [['c', 'b', 'd']]);
+  r.avancer(1);
+  assert.equal(suite(r), 'acdbef');
+  r.avancer(1); // au bord : le groupe entier avance
+  assert.equal(suite(r), 'aecdbf');
+  assert.equal(r.groupes.length, 1);
+});
+
+test('à la souris, on réordonne dans un groupe sans le défaire', () => {
+  const r = main();
+  grouper(r, 'abc');
+  r.glisser('a', 'c', true);
+  assert.deepEqual(r.groupes, [['b', 'c', 'a']]);
+  assert.equal(suite(r), 'bcade');
+  r.glisser('a', 'b');
+  assert.equal(suite(r), 'abcde');
+});
+
+test('défaire remonte déplacements, groupes et tris, un par un', () => {
+  const r = main('c a b d');
+  r.selectionner('c');
+  r.avancer(1);
+  grouper(r, 'ad');
+  r.trier((x, y) => x.localeCompare(y));
+  assert.equal(suite(r), 'adbc');
+  r.degrouper();
+  assert.ok(r.defaire());
+  assert.deepEqual(r.groupes, [['a', 'd']]);
+  r.defaire();
+  assert.equal(suite(r), 'adcb');
+  r.defaire();
+  assert.deepEqual([suite(r), r.groupes], ['acbd', []]);
+  r.defaire();
+  assert.equal(suite(r), 'cabd');
+  assert.equal(r.defaire(), false);
+});
+
+test('défaire ne ramène pas une carte jetée et garde la carte piochée', () => {
+  const r = main('a b c d');
+  r.selectionner('d');
+  r.avancer(-1); // a b d c
+  r.synchroniser(['a', 'b', 'c', 'd', 'z'], 'z');
+  r.synchroniser(['b', 'c', 'd', 'z'], null); // a est jetée
+  assert.ok(r.defaire());
+  assert.equal(suite(r), 'bcdz');
+  assert.equal(r.defaire(), false);
 });
 
 test('regrouper des cartes déjà groupées ne coupe aucun groupe', () => {

@@ -127,8 +127,9 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .groupe::before { content: ''; position: absolute; inset: -6px -5px 20px; border-radius: 10px; background: #ffffff17; }
 .groupe.valable::before { background: #dcb56a40; box-shadow: 0 0 0 1px var(--or); }
 .groupe small { display: block; margin-top: -3px; text-align: center; color: #e9c9b4; } .groupe.valable small { color: #f2d59b; font-weight: 700; }
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding-top: 6px; }
-@media (max-width: 1240px) { .actions button { padding: 0 9px; font-size: 14px; } }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding-top: 6px; }
+.actions button { padding: 0 8px; } .actions kbd { margin-left: 5px; }
+@media (max-width: 1290px) { .actions button { padding: 0 7px; font-size: 14px; } }
 
 /* Fin de manche */
 .resultat { align-self: center; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 26px; padding: 20px 0 14px; }
@@ -154,6 +155,7 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .eclat { color: #ff5b6e; font-size: 24px; } .eclat.or { color: var(--or); }
 #message { position: fixed; left: 50%; bottom: 14px; z-index: 90; translate: -50% 0; max-width: calc(100% - 32px); margin: 0; padding: 11px 20px; border-radius: 10px; background: #fff3dc; color: #2a1608; font-weight: 600; text-align: center; box-shadow: 0 8px 26px #000a; }
 #message:empty { display: none; }
+.en-partie #message { bottom: calc(var(--l) * 1.42 + 158px); } /* au-dessus de la main, sans cacher les boutons */
 
 /* Téléphone : les autres joueurs passent en rang au-dessus du tapis */
 @media (max-width: 760px) {

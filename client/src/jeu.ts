@@ -154,6 +154,7 @@ export function agir(action: Action): void {
       break;
     case 'degrouper': rangement.degrouper(); break;
     case 'annuler': rangement.annuler(); break;
+    case 'defaire': if (!rangement.defaire()) dire('Aucun rangement à défaire.'); break;
     case 'trierCouleur': trierPar((c) => (c.joker ? 999 : rang[c.couleur] * 20 + c.rang)); break;
     case 'trierValeur': trierPar((c) => (c.joker ? 999 : c.rang * 10 + rang[c.couleur])); break;
     case 'piocher': case 'ramasser': case 'rendre': coup({ type: action }); break;

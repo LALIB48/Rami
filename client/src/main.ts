@@ -6,7 +6,7 @@ import { animer, photographier } from './animations.ts';
 import { connecter, fermer, garderPlace, lirePlace } from './connexion.ts';
 import { accueil, panneau, salon } from './ecrans.ts';
 import { afficher, agir, dire, jeu } from './jeu.ts';
-import { nommer } from './raccourcis.ts';
+import { lireTouche } from './raccourcis.ts';
 import { Rangement } from './rangement.ts';
 import { table } from './table.ts';
 
@@ -101,15 +101,17 @@ jeu.dessiner = dessiner;
 addEventListener('keydown', (e) => {
   if (jeu.aChanger) {
     e.preventDefault();
-    jeu.raccourcis.changer(jeu.aChanger, { code: e.code, nom: nommer(e.code, e.key) });
+    const touche = lireTouche(e);
+    if (!touche) return;
+    jeu.raccourcis.changer(jeu.aChanger, touche);
     jeu.aChanger = null;
     return dessiner();
   }
   const cible = e.target as HTMLElement;
-  if (e.ctrlKey || e.metaKey || e.altKey || cible.tagName === 'INPUT') return;
+  if (e.altKey || cible.tagName === 'INPUT') return;
   // Quelqu'un qui navigue avec Tab doit pouvoir activer un bouton normalement.
   if (cible.matches('button:focus-visible') && (e.code === 'Space' || e.code === 'Enter')) return;
-  const action = jeu.raccourcis.action(e.code);
+  const action = jeu.raccourcis.action(lireTouche(e)?.code ?? '');
   if (!action || !jeu.etat?.vue) return;
   e.preventDefault();
   if (!e.repeat || action === 'gauche' || action === 'droite') agir(action);

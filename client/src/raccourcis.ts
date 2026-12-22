@@ -1,6 +1,7 @@
 // Les touches. Chaque action a un nom ; changer un raccourci, c'est changer sa touche ici.
 // On retient la position physique de la touche (`code`), pour que la rangée des chiffres
-// marche sur un clavier AZERTY sans appuyer sur Maj.
+// marche sur un clavier AZERTY sans appuyer sur Maj. Avec Ctrl, c'est la lettre qui compte,
+// comme partout ailleurs : Ctrl + Z reste Ctrl + Z sur tous les claviers.
 
 export const NB_CARTES = 15;
 
@@ -9,6 +10,7 @@ const JEU = [
   ['selectionner', 'Sélectionner'], ['gauche', 'Gauche'], ['droite', 'Droite'],
   ['piocher', 'Piocher'], ['jeter', 'Jeter'], ['ramasser', 'Ramasser'], ['rendre', 'Rendre la carte'],
   ['grouper', 'Grouper'], ['degrouper', 'Dégrouper'], ['poser', 'Taller / poser'], ['completer', 'Compléter la table'],
+  ['defaire', 'Défaire un rangement'],
   ['trierCouleur', 'Trier par couleur'], ['trierValeur', 'Trier par valeur'],
   ['defausses', 'Voir les défausses'], ['annuler', 'Annuler'], ['suite', 'Manche suivante'],
 ] as const;
@@ -30,7 +32,7 @@ const DEFAUT: Record<string, Touche> = {
   selectionner: t('Space', 'Espace'), gauche: t('ArrowLeft', '←'), droite: t('ArrowRight', '→'),
   piocher: t('KeyP', 'P'), jeter: t('KeyJ', 'J'), ramasser: t('KeyR', 'R'), rendre: t('KeyX', 'X'),
   grouper: t('KeyG', 'G'), degrouper: t('KeyD', 'D'), poser: t('KeyT', 'T'), completer: t('KeyC', 'C'),
-  trierCouleur: t('KeyF', 'F'), trierValeur: t('KeyV', 'V'),
+  defaire: t('Ctrl+z', 'Ctrl+Z'), trierCouleur: t('KeyF', 'F'), trierValeur: t('KeyV', 'V'),
   defausses: t('KeyS', 'S'), annuler: t('Escape', 'Échap'), suite: t('Enter', 'Entrée'),
 };
 
@@ -41,8 +43,16 @@ const NOMS: Record<string, string> = {
   ControlLeft: 'Ctrl gauche', ControlRight: 'Ctrl droite', AltLeft: 'Alt', AltRight: 'Alt Gr',
 };
 
-/** Nom lisible d'une touche qu'on vient d'enfoncer. */
-export function nommer(code: string, key: string): string {
+/** La touche enfoncée, ou null si c'est Ctrl tout seul, en attendant la suite. */
+export function lireTouche(e: KeyboardEvent): Touche | null {
+  if (e.key === 'Control' || e.key === 'Meta') return null;
+  if (!e.ctrlKey && !e.metaKey) return { code: e.code, nom: nommer(e.code, e.key) };
+  const lettre = e.key.length === 1 ? e.key.toLowerCase() : e.code;
+  return { code: `Ctrl+${lettre}`, nom: `Ctrl+${nommer(e.code, e.key)}` };
+}
+
+/** Nom lisible d'une touche. */
+function nommer(code: string, key: string): string {
   const chiffre = /^Digit(\d)$/.exec(code)?.[1];
   const pave = /^Numpad(.+)$/.exec(code)?.[1];
   return NOMS[code] ?? chiffre ?? (pave ? `Pavé ${key.length === 1 ? key : pave}` : key.length === 1 ? key.toUpperCase() : key);

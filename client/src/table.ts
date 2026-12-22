@@ -160,6 +160,7 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
   main.ondragover = (ev) => ev.preventDefault();
   main.ondrop = (ev) => { // lâchée à côté des cartes : à la fin
     ev.preventDefault();
+    if (ev.target !== main) return; // sur le bord d'un groupe : rien
     r.glisser(ev.dataTransfer?.getData('text/plain') ?? '', null);
     jeu.dessiner();
   };
@@ -178,6 +179,7 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
       action('completer', 'Compléter', enJeu && moi.aTalle && r.selection.length > 0, 'principal'),
       action('grouper', r.choix ? 'Valider le groupe' : 'Grouper'),
       action('degrouper', 'Dégrouper', !!r.groupeDe(r.curseur)),
+      action('defaire', 'Défaire'),
       action('trierCouleur', 'Tri couleur'),
       action('trierValeur', 'Tri valeur')));
 }

@@ -6,7 +6,8 @@
 // - Pendant une collecte (double Espace), la sélection reste et c'est le curseur qui bouge,
 //   pour aller chercher d'autres cartes. Un Espace simple ajoute la dernière et termine.
 // - En mode groupe (`choix` non nul), Espace coche les cartes du futur groupe.
-// - Un groupe reste collé et se déplace d'un bloc.
+// - Un groupe reste collé. Une carte tenue seule s'y déplace ; arrivée au bord, elle emmène le groupe.
+// - `defaire` annule le dernier rangement. Il ne touche jamais aux coups joués.
 
 export class Rangement {
   ordre: string[] = [];
@@ -15,6 +16,7 @@ export class Rangement {
   selection: string[] = [];
   collecte = false;
   choix: Set<string> | null = null;
+  #passe: { ordre: string[]; groupes: string[][] }[] = [];
 
   /** Aligne la main sur celle du serveur. `carteDuTour` est sélectionnée si elle vient d'arriver. */
   synchroniser(ids: readonly string[], carteDuTour: string | null): void {
@@ -48,7 +50,7 @@ export class Rangement {
 
   /** Flèches : déplace les cartes tenues d'un cran, sinon le curseur. */
   avancer(sens: -1 | 1): void {
-    if (this.selection.length && !this.collecte && !this.choix) return this.#deplacer(sens);
+    if (this.selection.length && !this.collecte && !this.choix) return this.#noter(() => this.#deplacer(sens));
     const i = this.curseur ? this.ordre.indexOf(this.curseur) : -1;
     this.curseur = this.ordre[Math.min(Math.max(i + sens, 0), this.ordre.length - 1)] ?? null;
   }
@@ -102,15 +104,17 @@ export class Rangement {
     const blocs = this.blocs().map((b) => b.filter((id) => !choisies.includes(id)));
     const groupe = arranger(choisies);
     blocs.splice(avant, 0, groupe);
-    this.ordre = blocs.flat();
-    this.groupes = [...this.groupes.map((g) => g.filter((id) => !choisies.includes(id))), groupe];
-    this.#nettoyer();
+    this.#noter(() => {
+      this.ordre = blocs.flat();
+      this.groupes = [...this.groupes.map((g) => g.filter((id) => !choisies.includes(id))), groupe];
+      this.#nettoyer();
+    });
     this.curseur = groupe[0]!;
   }
 
   /** Sépare le groupe de la carte du curseur. */
   degrouper(): void {
-    this.groupes = this.groupes.filter((g) => !g.includes(this.curseur ?? ''));
+    this.#noter(() => { this.groupes = this.groupes.filter((g) => !g.includes(this.curseur ?? '')); });
   }
 
   annuler(): void {
@@ -122,16 +126,26 @@ export class Rangement {
   /** Trie les cartes seules ; les groupes restent collés, à gauche. */
   trier(comparer: (a: string, b: string) => number): void {
     const groupees = this.blocs().filter((b) => b.length > 1).flat();
-    this.ordre = [...groupees, ...this.ordre.filter((id) => !groupees.includes(id)).sort(comparer)];
+    this.#noter(() => {
+      this.ordre = [...groupees, ...this.ordre.filter((id) => !groupees.includes(id)).sort(comparer)];
+    });
   }
 
   /**
    * Souris : pose la carte à côté de `cible`, ou à la fin si elle est nulle.
    * Si la carte fait partie de la sélection, toute la sélection suit.
+   * À l'intérieur d'un groupe, cela change seulement l'ordre du groupe.
    */
   glisser(id: string, cible: string | null, apres = false): void {
     if (!this.ordre.includes(id)) return;
     const portees = this.selection.includes(id) ? this.selection : [id];
+    const groupe = this.groupeDe(cible);
+    if (cible && groupe && portees.every((x) => groupe.includes(x))) {
+      if (portees.includes(cible)) return;
+      const reste = groupe.filter((x) => !portees.includes(x));
+      reste.splice(reste.indexOf(cible) + (apres ? 1 : 0), 0, ...groupe.filter((x) => portees.includes(x)));
+      return this.#noter(() => this.#reordonner(groupe, reste));
+    }
     const blocs = this.blocs();
     const bouge = (b: string[]) => b.some((x) => portees.includes(x));
     if (cible && bouge(blocs.find((b) => b.includes(cible)) ?? [])) return;
@@ -139,7 +153,23 @@ export class Rangement {
     const i = cible ? autres.findIndex((b) => b.includes(cible)) : autres.length;
     if (i < 0) return;
     autres.splice(cible && apres ? i + 1 : i, 0, ...blocs.filter(bouge));
-    this.ordre = autres.flat();
+    this.#noter(() => { this.ordre = autres.flat(); });
+  }
+
+  /** Annule le dernier rangement. Les cartes parties ou arrivées depuis sont respectées. Faux s'il n'y a rien à annuler. */
+  defaire(): boolean {
+    const avant = JSON.stringify([this.ordre, this.groupes]);
+    for (let p = this.#passe.pop(); p; p = this.#passe.pop()) {
+      const ici = this.ordre;
+      this.ordre = [...p.ordre.filter((id) => ici.includes(id)), ...ici.filter((id) => !p.ordre.includes(id))];
+      this.groupes = p.groupes;
+      this.#nettoyer();
+      if (JSON.stringify([this.ordre, this.groupes]) === avant) continue; // ne concernait que des cartes parties
+      this.choix = null;
+      this.collecte = false;
+      return true;
+    }
+    return false;
   }
 
   groupeDe(id: string | null | undefined): string[] | undefined {
@@ -166,6 +196,13 @@ export class Rangement {
 
   /** Avance d'un cran. Des cartes éparpillées se rejoignent d'abord, du côté où l'on va. */
   #deplacer(sens: -1 | 1): void {
+    const seule = this.selection.length === 1 ? this.selection[0]! : null;
+    const groupe = this.groupeDe(seule);
+    if (seule && groupe) {
+      const i = groupe.indexOf(seule);
+      const voisine = groupe[i + sens];
+      if (voisine) return this.#reordonner(groupe, groupe.with(i, voisine).with(i + sens, seule));
+    }
     const blocs = this.blocs();
     const tenu = (b: string[]) => b.some((id) => this.selection.includes(id));
     const autres = blocs.filter((b) => !tenu(b));
@@ -175,6 +212,20 @@ export class Rangement {
     const i = colles ? Math.min(Math.max(avant + sens, 0), autres.length) : sens < 0 ? avant : apres;
     autres.splice(i, 0, ...blocs.filter(tenu));
     this.ordre = autres.flat();
+  }
+
+  #reordonner(groupe: string[], nouveau: string[]): void {
+    this.groupes = this.groupes.map((g) => (g === groupe ? nouveau : g));
+    this.ordre = this.blocs().flat();
+  }
+
+  /** Exécute un rangement et retient l'état d'avant, s'il a changé quelque chose. */
+  #noter(ranger: () => void): void {
+    const { ordre, groupes } = this;
+    ranger();
+    if (JSON.stringify([ordre, groupes]) === JSON.stringify([this.ordre, this.groupes])) return;
+    this.#passe.push({ ordre, groupes });
+    if (this.#passe.length > 100) this.#passe.shift();
   }
 
   /** Oublie les cartes parties, et les groupes réduits à une carte. */
