@@ -1,0 +1,198 @@
+// La table de jeu : les joueurs autour, leurs défausses, la pioche et les combinaisons au milieu, ma main en bas.
+
+import { estLibre, lireCombinaison, points, type Vue, type VueJoueur } from '../../moteur/src/index.ts';
+import { bouton, carte, desordre, dos, el } from './affichage.ts';
+import { agir, carteDe, cartesDe, combinaisons, completerTable, dire, jeu, lancer, type Etat, type Panneau } from './jeu.ts';
+import { NB_CARTES, type Action } from './raccourcis.ts';
+
+/** Où s'assoient les autres, dans le sens du jeu : de ma gauche à ma droite. Le nombre est en % de la largeur. */
+const PLACES: Record<number, ('gauche' | 'droite' | number)[]> = {
+  1: [50], 2: [30, 70], 3: ['gauche', 50, 'droite'], 4: ['gauche', 33, 67, 'droite'],
+  5: ['gauche', 26, 50, 74, 'droite'], 6: ['gauche', 20, 40, 60, 80, 'droite'],
+};
+/** Cartes dessinées dans un tas : celles du dessous ne se verraient pas. */
+const TAS_VISIBLE = 16;
+
+const action = (a: Action, texte: string, actif = true, classe = '') =>
+  bouton(texte, () => agir(a), actif, classe, jeu.raccourcis.nom(a));
+
+export function table(e: Etat, v: Vue): Node[] {
+  const i = v.joueurs.findIndex((j) => j.id === jeu.moi);
+  const moi = v.joueurs[i];
+  const autres = [...v.joueurs.slice(i + 1), ...v.joueurs.slice(0, Math.max(i, 0))];
+  const places = PLACES[autres.length]!;
+  const ouvrir = (p: Panneau) => () => { jeu.panneau = p; jeu.dessiner(); };
+  return [
+    el('nav', {}, bouton('Défausses', ouvrir('defausses'), true, '', jeu.raccourcis.nom('defausses')),
+      bouton('Raccourcis', ouvrir('raccourcis')), bouton('Salon', ouvrir('salon'))),
+    el('div', { className: `tapis ${places.includes('gauche') ? 'cotes' : ''}` },
+      el('div', { className: 'sieges' }, ...autres.map((j, k) => siege(e, v, j, places[k]!))),
+      centre(v),
+      moi && tas(v, moi)),
+    el('div', { className: 'devant' },
+      moi && plaque(e, v, moi),
+      v.resultat ? resultat(e, v) : moi && v.main.length ? maMain(v, moi) : el('p', { className: 'statut' }, moi?.elimine ? 'Tu es éliminé : tu regardes la suite.' : 'Tu regardes la partie.')),
+  ];
+}
+
+// --- Les joueurs ---
+
+function plaque(e: Etat, v: Vue, j: VueJoueur): HTMLElement {
+  const connecte = !!e.membres.find((m) => m.id === j.id)?.connecte;
+  const attendu = !v.resultat && v.prochain === j.id;
+  const etat = j.elimine ? 'éliminé' : !connecte ? 'déconnecté' : v.resultat ? ''
+    : j.carteEnTrop ? 'doit jeter' : attendu ? 'doit piocher' : '';
+  const p = el('div', { className: `plaque ${attendu ? 'attendu' : ''} ${j.elimine || !connecte ? 'absent' : ''}` },
+    el('strong', {}, j.id === jeu.moi ? `${j.nom} (toi)` : j.nom, 
+      j.id === v.donneur && el('span', { className: 'jeton', title: 'Donneur' }, 'D'),
+      j.aTalle && el('span', { className: 'jeton or', title: 'A tallé' }, 'T')),
+    el('span', {}, `${j.score} / ${v.limite}`),
+    el('small', {}, `${j.nbCartes} carte${j.nbCartes > 1 ? 's' : ''}`),
+    el('small', { className: 'etat' }, etat || '\u00A0')); // ligne toujours là, pour que rien ne bouge
+  p.dataset.zone = `siege:${j.id}`;
+  return p;
+}
+
+function siege(e: Etat, v: Vue, j: VueJoueur, place: 'gauche' | 'droite' | number): HTMLElement {
+  const s = el('div', { className: `siege ${typeof place === 'number' ? 'haut' : place}` },
+    el('div', { className: 'personne' }, plaque(e, v, j),
+      el('div', { className: 'eventail', title: `${j.nbCartes} cartes` }, ...Array.from({ length: j.nbCartes }, () => dos()))),
+    tas(v, j));
+  if (typeof place === 'number') s.style.left = `${place}%`;
+  return s;
+}
+
+/** La défausse d'un joueur, en pagaille devant lui. */
+function tas(v: Vue, j: VueJoueur): HTMLElement {
+  const proposee = v.offre && j.defausse.some((c) => c.id === v.offre!.id) ? v.offre.id : null;
+  const t = el('div', { className: `tas ${j.id === jeu.moi ? 'mien' : ''}`, title: `Défausse de ${j.nom} : ${j.defausse.length} cartes` },
+    ...j.defausse.slice(-TAS_VISIBLE).map((c) => {
+      const x = carte(c, () => {
+        if (c.id === proposee && v.peutRamasser) return agir('ramasser');
+        jeu.panneau = 'defausses';
+        jeu.dessiner();
+      }, c.id === proposee && v.peutRamasser ? 'offerte' : '');
+      x.style.left = `${50 + desordre(c.id, 1) * 26}%`;
+      x.style.top = `${50 + desordre(c.id, 2) * 18}%`;
+      x.style.rotate = `${desordre(c.id, 3) * 48}deg`;
+      return x;
+    }));
+  t.dataset.zone = `tas:${j.id}`;
+  return t;
+}
+
+// --- Le milieu : pioche et combinaisons ---
+
+function centre(v: Vue): HTMLElement {
+  const paquet = el('button', { type: 'button', className: 'pioche', onclick: () => agir('piocher'), disabled: !v.peutPiocher, title: `${v.nbPioche} cartes dans la pioche` },
+    ...Array.from({ length: Math.ceil(v.nbPioche / 9) }, (_, i) => {
+      const d = dos();
+      d.style.translate = `${-i * 1.5}px ${-i * 2}px`;
+      return d;
+    }), el('small', {}, String(v.nbPioche)));
+  paquet.dataset.zone = 'pioche';
+
+  const visee = jeu.cibles?.liste[jeu.cibles.i];
+  const nb = v.table.reduce((n, c) => n + c.cartes.length, 0);
+  const posees = v.table.map((c, i) => {
+    const b = el('button', { type: 'button', className: `combi ${visee?.combinaison === i ? 'visee' : ''}` },
+      el('span', {}, ...c.cartes.map((x) => carte(x))), visee?.combinaison === i && el('small', {}, visee.cote));
+    b.onclick = () => {
+      if (visee?.combinaison === i) return agir('selectionner');
+      dire('');
+      jeu.cibles = null;
+      completerTable(v, i);
+      jeu.dessiner();
+    };
+    return b;
+  });
+  return el('div', { className: 'centre' }, paquet,
+    el('div', { className: `posees ${nb > 48 ? 'minuscules' : nb > 26 ? 'petites' : ''}` },
+      ...(posees.length ? posees : [el('p', { className: 'devise' }, 'Rami tallage')])));
+}
+
+// --- Ma main ---
+
+/** Ce que j'ai à faire, ou qui on attend et pourquoi. */
+function statut(v: Vue): string {
+  if (v.doitPoser) return 'Pose la carte ramassée, ou rends-la.';
+  if (v.carteDuTour) {
+    return v.prochain === jeu.moi ? 'Tout le monde t’attend : jette une carte.' : 'Pose tes combinaisons si tu peux, puis jette une carte.';
+  }
+  const attendu = v.joueurs.find((j) => j.id === v.prochain);
+  if (v.peutPiocher) return v.peutRamasser ? 'À toi : pioche, ou ramasse la carte qui brille.' : 'À toi de piocher.';
+  return attendu?.carteEnTrop ? `On attend que ${attendu.nom} joue et jette sa carte.` : `On attend que ${attendu?.nom} pioche.`;
+}
+
+function maMain(v: Vue, moi: VueJoueur): HTMLElement {
+  const r = jeu.rangement;
+  const ramassee = v.doitPoser ? v.carteDuTour : null;
+  const enJeu = v.carteDuTour !== null;
+
+  const dessinerCarte = (id: string) => {
+    const n = r.ordre.indexOf(id);
+    const choisie = r.selection.includes(id) || !!r.choix?.has(id);
+    const b = carte(carteDe(id)!, (ev) => {
+      if (ev.ctrlKey || ev.metaKey) r.basculer(id);
+      else r.selectionner(id);
+      jeu.dessiner();
+    }, `${choisie ? 'choisie' : ''} ${r.curseur === id ? 'curseur' : ''} ${id === v.carteDuTour ? 'nouvelle' : ''}`);
+    b.setAttribute('aria-pressed', String(choisie));
+    if (n < NB_CARTES) b.append(el('kbd', {}, jeu.raccourcis.nom(`carte${n + 1}`)));
+    b.draggable = true;
+    b.ondragstart = (ev) => ev.dataTransfer?.setData('text/plain', id);
+    b.ondragover = (ev) => ev.preventDefault();
+    b.ondrop = (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const cadre = b.getBoundingClientRect();
+      r.glisser(ev.dataTransfer?.getData('text/plain') ?? '', id, ev.clientX > cadre.left + cadre.width / 2);
+      jeu.dessiner();
+    };
+    return b;
+  };
+  const main = el('div', { className: 'main' }, ...r.blocs().map((ids) => {
+    if (ids.length === 1) return dessinerCarte(ids[0]!);
+    const c = lireCombinaison(cartesDe(ids));
+    const valeur = c && `${c.type === 'tierce' ? 'tiercé' : 'suivi'}${estLibre(c, ramassee) ? ' libre' : ''}, ${points(c)}`;
+    return el('div', { className: `groupe ${c ? 'valable' : ''}` }, el('span', {}, ...ids.map(dessinerCarte)), el('small', {}, valeur ?? 'groupe'));
+  }));
+  main.ondragover = (ev) => ev.preventDefault();
+  main.ondrop = (ev) => { // lâchée à côté des cartes : à la fin
+    ev.preventDefault();
+    r.glisser(ev.dataTransfer?.getData('text/plain') ?? '', null);
+    jeu.dessiner();
+  };
+
+  const prets = combinaisons();
+  const total = prets.reduce((n, g) => n + points(g.c), 0);
+  const seuil = v.record === null ? '71 pour taller' : `plus de ${v.record} pour taller`;
+  return el('div', { className: 'zone-main' },
+    el('p', { className: 'statut' }, statut(v), !moi.aTalle && el('span', {}, `${total} points groupés, il en faut ${seuil}`)),
+    main,
+    el('div', { className: 'actions' },
+      action('piocher', 'Piocher', v.peutPiocher, 'principal'),
+      v.doitPoser ? action('rendre', 'Rendre') : action('ramasser', 'Ramasser', v.peutRamasser, 'principal'),
+      action('jeter', 'Jeter', enJeu && !v.doitPoser && r.selection.length === 1, 'principal'),
+      action('poser', moi.aTalle ? 'Poser' : 'Taller', enJeu && prets.length > 0, 'principal'),
+      action('completer', 'Compléter', enJeu && moi.aTalle && r.selection.length > 0, 'principal'),
+      action('grouper', r.choix ? 'Valider le groupe' : 'Grouper'),
+      action('degrouper', 'Dégrouper', !!r.groupeDe(r.curseur)),
+      action('trierCouleur', 'Tri couleur'),
+      action('trierValeur', 'Tri valeur')));
+}
+
+function resultat(e: Etat, v: Vue): HTMLElement {
+  const r = v.resultat!;
+  const nomDe = (id: string | null) => v.joueurs.find((j) => j.id === id)?.nom ?? '';
+  const titre = v.vainqueur ? `${nomDe(v.vainqueur)} gagne la partie !`
+    : r.gagnant ? `${nomDe(r.gagnant)} a fini${r.double ? ' avec un joker : points doublés' : ' la manche'}` : 'Manche nulle : plus de cartes';
+  return el('div', { className: 'resultat' },
+    el('h2', {}, titre),
+    el('ul', {}, ...v.joueurs.filter((j) => j.id in r.points).map((j) =>
+      el('li', { className: j.elimine ? 'absent' : '' }, el('span', {}, j.nom), el('b', {}, `+${r.points[j.id]}`),
+        el('small', {}, `${j.score}${j.elimine ? ', éliminé' : ''}`)))),
+    v.vainqueur
+      ? e.hote === jeu.moi ? bouton('Nouvelle partie', lancer, true, 'principal') : el('p', {}, "L'hôte peut lancer une nouvelle partie.")
+      : v.joueurs.some((j) => j.id === jeu.moi) && action('suite', 'Manche suivante', true, 'principal'));
+}

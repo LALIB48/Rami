@@ -75,6 +75,13 @@ function exigerPrise(m: Manche, place: Place): void {
   exiger(peutPrendre(m, place), "Le joueur précédent n'a pas encore pris sa carte.");
 }
 
+/** Refait une pioche avec toutes les défausses, sauf la dernière carte jetée. */
+function remelanger(m: Manche, hasard: Hasard): void {
+  const reste = (c: Carte) => c.id === m.derniereJetee;
+  m.pioche = melanger(m.places.flatMap((p) => p.defausse.filter((c) => !reste(c))), hasard);
+  for (const p of m.places) p.defausse = p.defausse.filter(reste);
+}
+
 function passerAuSuivant(m: Manche, place: Place): void {
   place.prises++;
   m.offre = null;
@@ -84,10 +91,7 @@ function passerAuSuivant(m: Manche, place: Place): void {
 function piocher(partie: Partie, place: Place, hasard: Hasard): void {
   const m = partie.manche;
   exigerPrise(m, place);
-  if (!m.pioche.length) {
-    m.pioche = melanger(m.defausse.slice(0, -1), hasard);
-    m.defausse = m.defausse.slice(-1);
-  }
+  if (!m.pioche.length) remelanger(m, hasard);
   const carte = m.pioche.pop();
   if (!carte) return cloreManche(partie, null, false);
   place.main.push(carte);
@@ -102,8 +106,8 @@ function ramasser(m: Manche, place: Place): void {
   const id = carteOfferte(m, place);
   exiger(id, place.prises > 0 ? 'Tu ne peux pas prendre la carte du joueur précédent.'
     : 'Au premier tour, on ne ramasse que la carte du donneur.');
-  const i = m.defausse.findIndex((c) => c.id === id);
-  const carte = m.defausse.splice(i, 1)[0]!;
+  const pile = m.places.find((p) => p.defausse.some((c) => c.id === id))!.defausse;
+  const carte = pile.splice(pile.findIndex((c) => c.id === id), 1)[0]!;
   place.main.push(carte);
   place.carteDuTour = carte.id;
   if (place.prises === 0) {
@@ -117,7 +121,9 @@ function ramasser(m: Manche, place: Place): void {
 
 function rendre(m: Manche, place: Place): void {
   exiger(place.doitPoser, "Tu n'as pas de carte ramassée à rendre.");
-  m.defausse.push(...retirer(place, [place.carteDuTour!]));
+  // Une carte à rendre vient toujours du joueur précédent.
+  const precedent = m.places.at(m.places.indexOf(place) - 1)!;
+  precedent.defausse.push(...retirer(place, [place.carteDuTour!]));
   place.carteDuTour = null;
   place.doitPoser = false;
 }
@@ -211,7 +217,8 @@ function jeter(partie: Partie, place: Place, position: number, id: string): void
   exiger(place.carteDuTour !== null, "Prends d'abord une carte.");
   exiger(!place.doitPoser, "Pose d'abord la carte ramassée, ou rends-la.");
   const carte = retirer(place, [id])[0]!;
-  m.defausse.push(carte);
+  place.defausse.push(carte);
+  m.derniereJetee = carte.id;
   const dUnCoup = place.vientDeTaller;
   place.carteDuTour = null;
   place.vientDeTaller = false;

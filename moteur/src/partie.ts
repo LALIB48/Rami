@@ -15,6 +15,8 @@ export type Joueur = { id: string; nom: string; score: number; elimine: boolean 
 export type Place = {
   id: string;
   main: Carte[];
+  /** Les cartes jetées par ce joueur, la plus récente à la fin. */
+  defausse: Carte[];
   /** Nombre de tours commencés. 0 = n'a encore rien pris. Le donneur part à 1, avec ses 15 cartes. */
   prises: number;
   /** Id de la carte prise ce tour-ci. null = rien pris, ou déjà jeté. */
@@ -37,7 +39,8 @@ export type Manche = {
   /** Les joueurs encore en jeu, dans l'ordre de la table. Le premier est le donneur. */
   places: Place[];
   pioche: Carte[];
-  defausse: Carte[];
+  /** Id de la dernière carte jetée, tous joueurs confondus. */
+  derniereJetee: string | null;
   table: Combinaison[];
   /** Position du seul joueur qui puisse prendre la prochaine carte. */
   prochain: number;
@@ -62,7 +65,7 @@ export type Partie = {
 function distribuer(ids: readonly string[], hasard: Hasard): Manche {
   const paquet = melanger(creerPaquet(), hasard);
   const places: Place[] = ids.map((id) => ({
-    id, main: paquet.splice(0, CARTES_EN_MAIN), prises: 0, carteDuTour: null,
+    id, main: paquet.splice(0, CARTES_EN_MAIN), defausse: [], prises: 0, carteDuTour: null,
     doitPoser: false, aTalle: false, vientDeTaller: false,
   }));
   // Le donneur a une 15e carte : c'est comme s'il avait déjà pioché, il n'a plus qu'à jeter.
@@ -72,7 +75,7 @@ function distribuer(ids: readonly string[], hasard: Hasard): Manche {
   donneur.carteDuTour = quinzieme.id;
   donneur.prises = 1;
   return {
-    places, pioche: paquet, defausse: [], table: [], prochain: 1,
+    places, pioche: paquet, derniereJetee: null, table: [], prochain: 1,
     offre: null, carteDonneur: null, record: null, resultat: null,
   };
 }

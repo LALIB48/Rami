@@ -43,16 +43,16 @@ test('la carte piochée arrive à droite, déjà sélectionnée', () => {
   const r = main();
   r.synchroniser(['e', 'd', 'c', 'b', 'a', 'z'], 'z');
   assert.equal(suite(r), 'abcdez');
-  assert.equal(r.tenue, 'z');
+  assert.deepEqual(r.selection, ['z']);
   r.synchroniser(['a', 'b', 'c', 'd', 'e'], null); // jetée
-  assert.equal(r.tenue, null);
+  assert.deepEqual(r.selection, []);
   assert.equal(r.curseur, 'e');
 });
 
 test('à la distribution, rien n’est sélectionné', () => {
   const r = new Rangement();
   r.synchroniser(['a', 'b'], 'b');
-  assert.equal(r.tenue, null);
+  assert.deepEqual(r.selection, []);
 });
 
 test('grouper colle les cartes cochées dans l’ordre choisi', () => {
@@ -67,7 +67,7 @@ test('un groupe bouge d’un bloc, et on passe par-dessus', () => {
   const r = main();
   grouper(r, 'bc');
   r.selectionner('b');
-  assert.deepEqual(r.selection(), ['b', 'c']);
+  assert.deepEqual(r.visees(), ['b', 'c']);
   r.avancer(1);
   assert.equal(suite(r), 'adbce');
   r.selectionner('a');
@@ -103,4 +103,66 @@ test('trier garde les groupes, glisser déplace une carte ou un groupe', () => {
   assert.equal(suite(r), 'aecbd');
   r.glisser('a', null);
   assert.equal(suite(r), 'ecbda');
+});
+
+test('Ctrl + clic : plusieurs cartes se rejoignent puis bougent ensemble', () => {
+  const r = main('a b c d e f');
+  r.basculer('b');
+  r.basculer('d');
+  r.basculer('f');
+  r.basculer('f'); // retirée
+  r.avancer(1);
+  assert.equal(suite(r), 'acbdef');
+  r.avancer(1);
+  assert.equal(suite(r), 'acebdf');
+  r.avancer(1);
+  r.avancer(1);
+  assert.equal(suite(r), 'acefbd');
+  r.avancer(-1);
+  assert.equal(suite(r), 'acebdf');
+});
+
+test('une sélection de plusieurs cartes se groupe en un seul appui', () => {
+  const r = main();
+  r.basculer('a');
+  r.basculer('d');
+  r.grouper();
+  assert.deepEqual(r.groupes, [['a', 'd']]);
+  assert.equal(suite(r), 'adbce');
+  assert.equal(r.choix, null);
+  assert.deepEqual(r.selection, []);
+});
+
+test('double Espace garde la carte et laisse le curseur en chercher d’autres', () => {
+  const r = main();
+  const double = () => { r.selectionner(); r.poursuivre(); };
+  double(); // a
+  r.avancer(1);
+  r.avancer(1);
+  double(); // c
+  r.aller(4);
+  assert.deepEqual(r.selection, ['a', 'c']);
+  assert.equal(suite(r), 'abcde');
+  r.selectionner(); // e, en dernier : les flèches déplacent maintenant les trois
+  assert.deepEqual(r.selection, ['a', 'c', 'e']);
+  r.avancer(-1);
+  assert.equal(suite(r), 'acebd');
+});
+
+test('glisser une carte sélectionnée emmène toute la sélection', () => {
+  const r = main();
+  r.basculer('a');
+  r.basculer('c');
+  r.glisser('c', 'e', true);
+  assert.equal(suite(r), 'bdeac');
+  r.glisser('b', 'd', true);
+  assert.equal(suite(r), 'dbeac');
+});
+
+test('piocher ne casse pas une sélection en cours', () => {
+  const r = main();
+  r.basculer('a');
+  r.basculer('b');
+  r.synchroniser(['a', 'b', 'c', 'd', 'e', 'z'], 'z');
+  assert.deepEqual(r.selection, ['a', 'b']);
 });

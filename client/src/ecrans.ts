@@ -1,0 +1,105 @@
+// Les écrans hors de la partie (accueil, salon), et les panneaux qui s'ouvrent par-dessus la table.
+
+import { JOUEURS_MAX, LIMITE_MAX, LIMITE_MIN, type Vue } from '../../moteur/src/index.ts';
+import type { MessageClient } from '../../serveur/src/protocole.ts';
+import { bouton, carte, el } from './affichage.ts';
+import { dire, jeu, lancer, type Etat } from './jeu.ts';
+import { ACTIONS } from './raccourcis.ts';
+
+export function accueil(entrer: (demande: MessageClient) => void): Node[] {
+  const pseudo = el('input', { value: jeu.nom, placeholder: 'Ton pseudo', maxLength: 20, id: 'pseudo' });
+  const code = el('input', { value: new URLSearchParams(location.search).get('salon') ?? '', placeholder: 'Code du salon', id: 'code' });
+  const aller = (demande: () => MessageClient) => () => {
+    jeu.nom = pseudo.value.trim();
+    if (!jeu.nom) { dire('Choisis un pseudo.'); return pseudo.focus(); }
+    entrer(demande());
+  };
+  const rejoindre = aller(() => ({ type: 'rejoindre', code: code.value, nom: jeu.nom, jeton: null }));
+  const creer = aller(() => ({ type: 'creer', nom: jeu.nom }));
+  const invite = !!code.value;
+  pseudo.onkeydown = code.onkeydown = (e) => { if (e.key === 'Enter') (code.value ? rejoindre : creer)(); };
+  return [el('section', { className: 'accueil' },
+    el('h1', {}, 'Rami tallage'),
+    pseudo,
+    el('div', { className: 'ligne' }, code, bouton('Rejoindre', rejoindre, true, invite ? 'principal' : '')),
+    bouton('Créer un salon', creer, true, invite ? '' : 'principal'))];
+}
+
+function invitation(): Node {
+  const lien = el('input', { value: location.href, readOnly: true, id: 'lien', onclick: () => lien.select() });
+  return el('div', { className: 'ligne' }, lien, bouton('Copier le lien', () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(lien.value).then(() => dire('Lien copié.'), () => lien.select());
+    else lien.select();
+  }));
+}
+
+const champLimite = () => el('label', {}, 'Éliminé à ', el('input', {
+  id: 'limite', type: 'number', min: String(LIMITE_MIN), max: String(LIMITE_MAX), value: jeu.limite,
+  oninput: (e) => { jeu.limite = (e.target as HTMLInputElement).value; },
+}), ' points');
+
+export function salon(e: Etat, quitter: () => void): Node[] {
+  const presents = e.membres.filter((m) => m.connecte).length;
+  return [el('section', { className: 'accueil' },
+    el('h1', {}, `Salon ${e.code}`),
+    invitation(),
+    el('ul', {}, ...e.membres.map((m) => el('li', { className: m.connecte ? '' : 'absent' },
+      m.nom, m.id === e.hote && el('small', {}, 'hôte')))),
+    el('p', {}, `${presents} sur ${JOUEURS_MAX} joueurs`),
+    ...(e.hote === jeu.moi
+      ? [champLimite(), bouton('Lancer la partie', lancer, presents >= 2, 'principal')]
+      : [el('p', {}, "L'hôte va lancer la partie.")]),
+    bouton('Quitter', quitter, true, 'discret'))];
+}
+
+/** Le panneau ouvert, ou rien. */
+export function panneau(e: Etat, v: Vue, quitter: () => void): Node | null {
+  if (!jeu.panneau) return null;
+  const fermer = () => { jeu.panneau = null; jeu.aChanger = null; jeu.dessiner(); };
+  const contenu = { raccourcis: touches, salon: () => reglagesSalon(e, v, quitter), defausses: () => defausses(v) }[jeu.panneau]();
+  const fond = el('div', { className: 'voile' },
+    el('section', { className: `panneau ${jeu.panneau}` }, ...contenu, bouton('Fermer', fermer, true, 'principal', jeu.raccourcis.nom('annuler'))));
+  fond.onclick = (ev) => { if (ev.target === fond) fermer(); };
+  return fond;
+}
+
+function touches(): Node[] {
+  return [
+    el('h2', {}, 'Raccourcis clavier'),
+    el('p', {}, 'Clique sur une touche, puis appuie sur la nouvelle. Si elle sert déjà, les deux actions échangent leurs touches.'),
+    el('p', {}, `Plusieurs cartes à la fois : Ctrl + clic, ou deux fois ${jeu.raccourcis.nom('selectionner')} sur chaque carte. Les flèches les déplacent ensuite ensemble, et ${jeu.raccourcis.nom('grouper')} les groupe d'un coup.`),
+    el('div', { className: 'touches' }, ...ACTIONS.map(([a, nom]) => el('div', {}, nom,
+      bouton(jeu.aChanger === a ? 'Appuie…' : jeu.raccourcis.nom(a), () => {
+        jeu.aChanger = jeu.aChanger === a ? null : a;
+        jeu.dessiner();
+      }, true, jeu.aChanger === a ? 'principal' : '')))),
+    bouton('Touches de départ', () => { jeu.aChanger = null; jeu.raccourcis.reinitialiser(); jeu.dessiner(); }),
+  ];
+}
+
+function reglagesSalon(e: Etat, v: Vue, quitter: () => void): Node[] {
+  return [
+    el('h2', {}, `Salon ${e.code}`),
+    invitation(),
+    ...(e.hote === jeu.moi && !v.vainqueur ? [el('div', { className: 'ligne' }, champLimite(), bouton('Tout recommencer', () => {
+      if (!confirm('Abandonner la partie en cours et en lancer une nouvelle ?')) return;
+      jeu.panneau = null;
+      lancer();
+    }))] : []),
+    bouton('Quitter la partie', quitter),
+  ];
+}
+
+function defausses(v: Vue): Node[] {
+  const jouent = v.joueurs.filter((j) => !j.elimine || j.defausse.length);
+  return [
+    el('h2', {}, 'Défausses'),
+    ...jouent.map((j) => el('div', { className: 'etalage' },
+      el('h3', {}, j.nom, el('small', {}, j.defausse.length ? 'la plus récente à gauche' : 'rien jeté')),
+      el('div', { className: 'ligne' }, ...j.defausse.toReversed().map((c) => {
+        const x = carte(c);
+        delete x.dataset.id; // une copie : l'animation ne doit suivre que la vraie carte
+        return x;
+      })))),
+  ];
+}

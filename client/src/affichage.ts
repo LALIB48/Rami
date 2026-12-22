@@ -23,12 +23,23 @@ const RANGS: Record<number, string> = { 1: 'A', 11: 'V', 12: 'D', 13: 'R' };
 
 export const nomCarte = (c: Carte) => (c.joker ? 'Joker' : `${RANGS[c.rang] ?? c.rang} ${NOMS[c.couleur]}`);
 
-/** Une carte : un bouton si `onclick` est donné, un simple dessin sinon. */
-export function carte(c: Carte, onclick?: () => void, classes = ''): HTMLElement {
+/** Une carte, face visible : un bouton si `onclick` est donné, un simple dessin sinon. */
+export function carte(c: Carte, onclick?: (e: MouseEvent) => void, classes = ''): HTMLElement {
   const teinte = c.joker ? 'joker' : c.couleur === 'coeur' || c.couleur === 'carreau' ? 'rouge' : '';
+  const signe = c.joker ? '★' : `${SIGNES[c.couleur]}\uFE0E`;
   const e = el(onclick ? 'button' : 'span', { className: `carte ${teinte} ${classes}`, title: nomCarte(c) },
-    c.joker ? 'JK' : RANGS[c.rang] ?? String(c.rang), el('span', {}, c.joker ? '★' : `${SIGNES[c.couleur]}\uFE0E`));
+    el('b', {}, c.joker ? 'JK' : RANGS[c.rang] ?? String(c.rang)), el('i', {}, signe));
+  e.dataset.id = c.id;
   e.setAttribute('aria-label', nomCarte(c));
-  if (onclick) e.onclick = onclick;
+  if (onclick) e.onclick = onclick as (e: Event) => void;
   return e;
+}
+
+export const dos = (classes = '') => el('span', { className: `carte dos ${classes}` });
+
+/** Nombre entre -1 et 1, toujours le même pour un même texte : une carte jetée garde sa place dans le tas. */
+export function desordre(texte: string, sel: number): number {
+  let h = sel * 7919;
+  for (const c of texte) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return ((h ^ (h >>> 15)) >>> 0) / 2147483648 - 1;
 }

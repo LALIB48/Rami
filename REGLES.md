@@ -72,7 +72,8 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 - On peut compléter la table dans le tour même où l'on talle.
 - Pour finir d'un coup sans 71 points, toutes les cartes doivent tenir dans ses propres combinaisons, sans s'appuyer sur celles de la table.
 - Dans un tiercé de 3 cartes avec joker, l'une ou l'autre des deux couleurs manquantes permet de récupérer le joker.
-- Quand la pioche est vide, on remélange la défausse sauf sa dernière carte. S'il n'y a rien à remélanger, la manche est nulle.
+- Chaque joueur a sa défausse devant lui, visible de tous.
+- Quand la pioche est vide, on remélange toutes les défausses, sauf la dernière carte jetée. S'il n'y a rien à remélanger, la manche est nulle.
 
 ## Points supposés, à corriger si besoin
 

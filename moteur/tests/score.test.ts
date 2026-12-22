@@ -98,7 +98,7 @@ test('300 parties au hasard : jamais de carte perdue, dupliquée, ni de blocage'
       const [qui, coup] = possibles[Math.floor(h() * possibles.length)]!;
       p = jouer(p, qui, coup, h);
       const m = p.manche;
-      const toutes = [...m.pioche, ...m.defausse, ...m.table.flatMap((c) => c.cartes), ...m.places.flatMap((x) => x.main)];
+      const toutes = [...m.pioche, ...m.places.flatMap((x) => x.defausse), ...m.table.flatMap((c) => c.cartes), ...m.places.flatMap((x) => x.main)];
       assert.equal(toutes.length, 108);
       assert.equal(new Set(toutes.map((c) => c.id)).size, 108);
     }

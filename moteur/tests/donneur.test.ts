@@ -65,3 +65,16 @@ test('la carte du donneur, une fois prise, ne l’est plus par personne et reste
   // Le roi du donneur est dans le seul tiercé : il reste libre
   assert.equal(enchainer(p, taller(p, 'B', 'Rp Rc Rk', '9c 10c Vc Dc', '4t 5t 6t')).manche.record, 84);
 });
+
+test('chaque joueur a sa défausse ; pioche vide : tout est remélangé sauf la dernière carte jetée', () => {
+  let p = distribuee();
+  p.manche.pioche.splice(2);
+  p = enchainer(p, jeterUne(p, 'A'), ['B', PIOCHER], ['C', PIOCHER]);
+  p = enchainer(p, jeterUne(p, 'B'));
+  p = enchainer(p, jeterUne(p, 'C'));
+  assert.deepEqual(vuePour(p, 'D').joueurs.map((j) => j.defausse.length), [1, 1, 1, 0]);
+  assert.equal(p.manche.pioche.length, 0);
+  p = enchainer(p, ['D', PIOCHER]);
+  assert.equal(p.manche.pioche.length, 1); // A et B remélangées, D en a pris une
+  assert.deepEqual(p.manche.places.map((x) => x.defausse.length), [0, 0, 1, 0]);
+});

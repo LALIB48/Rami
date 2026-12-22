@@ -2,15 +2,18 @@
 // Aucun affichage ici. Les cartes sont désignées par leur id.
 //
 // - Le curseur montre une carte ; les touches de cartes et les flèches le déplacent.
-// - La carte sélectionnée est « tenue » : les flèches la déplacent, et c'est elle qu'on jette.
-// - En mode groupe (`choix` non nul), Espace coche des cartes au lieu d'en tenir une.
+// - Les cartes sélectionnées sont « tenues » : les flèches les déplacent ensemble.
+// - Pendant une collecte (double Espace), la sélection reste et c'est le curseur qui bouge,
+//   pour aller chercher d'autres cartes. Un Espace simple ajoute la dernière et termine.
+// - En mode groupe (`choix` non nul), Espace coche les cartes du futur groupe.
 // - Un groupe reste collé et se déplace d'un bloc.
 
 export class Rangement {
   ordre: string[] = [];
   groupes: string[][] = [];
   curseur: string | null = null;
-  tenue: string | null = null;
+  selection: string[] = [];
+  collecte = false;
   choix: Set<string> | null = null;
 
   /** Aligne la main sur celle du serveur. `carteDuTour` est sélectionnée si elle vient d'arriver. */
@@ -20,13 +23,17 @@ export class Rangement {
     const nouvelles = ids.filter((id) => !this.ordre.includes(id));
     this.ordre = [...this.ordre.filter((id) => ids.includes(id)), ...nouvelles];
     this.#nettoyer();
-    if (this.tenue && !ids.includes(this.tenue)) this.tenue = null;
+    this.selection = this.selection.filter((id) => ids.includes(id));
+    if (!this.selection.length) this.collecte = false;
     for (const id of this.choix ?? []) if (!ids.includes(id)) this.choix!.delete(id);
     if (!this.curseur || !ids.includes(this.curseur)) {
       this.curseur = this.ordre[Math.min(Math.max(place, 0), this.ordre.length - 1)] ?? null;
     }
-    if (!debut && !this.choix && carteDuTour && nouvelles.includes(carteDuTour)) {
-      this.curseur = this.tenue = carteDuTour;
+    // On ne casse pas une sélection de plusieurs cartes que le joueur est en train de faire.
+    const libre = !this.choix && !this.collecte && this.selection.length < 2;
+    if (!debut && libre && carteDuTour && nouvelles.includes(carteDuTour)) {
+      this.curseur = carteDuTour;
+      this.selection = [carteDuTour];
     }
   }
 
@@ -35,49 +42,60 @@ export class Rangement {
     const id = this.ordre[n];
     if (!id) return;
     this.curseur = id;
-    // Viser une autre carte relâche celle qu'on tenait, sans la déplacer.
-    if (this.tenue !== id) this.tenue = null;
+    // Hors collecte, viser une autre carte relâche celles qu'on tenait, sans les déplacer.
+    if (!this.collecte && !this.selection.includes(id)) this.selection = [];
   }
 
-  /** Flèches : déplace la carte tenue (ou son groupe) d'un cran, sinon le curseur. */
+  /** Flèches : déplace les cartes tenues d'un cran, sinon le curseur. */
   avancer(sens: -1 | 1): void {
-    if (!this.tenue || this.choix) {
-      const i = this.curseur ? this.ordre.indexOf(this.curseur) : -1;
-      this.curseur = this.ordre[Math.min(Math.max(i + sens, 0), this.ordre.length - 1)] ?? null;
-      return;
-    }
-    const blocs = this.blocs();
-    const i = blocs.findIndex((b) => b.includes(this.tenue!));
-    const voisin = blocs[i + sens];
-    if (!voisin) return;
-    blocs[i + sens] = blocs[i]!;
-    blocs[i] = voisin;
-    this.ordre = blocs.flat();
+    if (this.selection.length && !this.collecte && !this.choix) return this.#deplacer(sens);
+    const i = this.curseur ? this.ordre.indexOf(this.curseur) : -1;
+    this.curseur = this.ordre[Math.min(Math.max(i + sens, 0), this.ordre.length - 1)] ?? null;
   }
 
-  /** Espace : tient ou relâche la carte du curseur ; en mode groupe, la coche ou la décoche. */
+  /** Espace ou clic : tient cette carte seule, ou relâche tout si elle était déjà tenue. */
   selectionner(id = this.curseur): void {
     if (!id || !this.ordre.includes(id)) return;
     this.curseur = id;
     if (this.choix) {
       if (!this.choix.delete(id)) this.choix.add(id);
+    } else if (this.collecte) {
+      if (!this.selection.includes(id)) this.selection.push(id);
+      this.collecte = false;
     } else {
-      this.tenue = this.tenue === id ? null : id;
+      this.selection = this.selection.includes(id) ? [] : [id];
     }
   }
 
+  /** Ctrl + clic : ajoute ou retire une carte de la sélection. */
+  basculer(id: string): void {
+    if (this.choix) return this.selectionner(id);
+    this.curseur = id;
+    this.collecte = false;
+    this.selection = this.selection.includes(id) ? this.selection.filter((x) => x !== id) : [...this.selection, id];
+  }
+
+  /** Double Espace : garde la carte du curseur et laisse aller en chercher d'autres. */
+  poursuivre(): void {
+    if (!this.curseur || this.choix) return;
+    if (!this.selection.includes(this.curseur)) this.selection.push(this.curseur);
+    this.collecte = true;
+  }
+
   /**
-   * Premier appui : entre en mode groupe. Second appui : colle les cartes, dans l'ordre où
-   * elles ont été cochées, à la place de la plus à gauche. `arranger` peut les remettre dans l'ordre d'un suivi.
+   * Avec plusieurs cartes sélectionnées, les groupe d'un coup. Sinon, premier appui : mode groupe,
+   * second appui : colle les cartes cochées. Le groupe prend la place de la carte la plus à gauche.
+   * `arranger` peut remettre les cartes dans l'ordre d'un suivi.
    */
   grouper(arranger: (ids: string[]) => string[] = (x) => x): void {
-    if (!this.choix) {
+    if (!this.choix && this.selection.length < 2) {
       this.choix = new Set();
-      this.tenue = null;
+      this.selection = [];
+      this.collecte = false;
       return;
     }
-    const choisies = [...this.choix];
-    this.choix = null;
+    const choisies = this.choix ? [...this.choix] : this.selection;
+    this.annuler();
     if (choisies.length < 2) return;
     // On retire d'abord les cartes de leurs anciens groupes, pour ne couper aucun bloc.
     const avant = this.blocs().findIndex((b) => b.some((id) => choisies.includes(id)));
@@ -97,7 +115,8 @@ export class Rangement {
 
   annuler(): void {
     this.choix = null;
-    this.tenue = null;
+    this.selection = [];
+    this.collecte = false;
   }
 
   /** Trie les cartes seules ; les groupes restent collés, à gauche. */
@@ -106,26 +125,30 @@ export class Rangement {
     this.ordre = [...groupees, ...this.ordre.filter((id) => !groupees.includes(id)).sort(comparer)];
   }
 
-  /** Souris : place la carte (ou son groupe) juste avant une autre, ou à la fin si `cible` est null. */
-  glisser(id: string, cible: string | null): void {
+  /**
+   * Souris : pose la carte à côté de `cible`, ou à la fin si elle est nulle.
+   * Si la carte fait partie de la sélection, toute la sélection suit.
+   */
+  glisser(id: string, cible: string | null, apres = false): void {
+    if (!this.ordre.includes(id)) return;
+    const portees = this.selection.includes(id) ? this.selection : [id];
     const blocs = this.blocs();
-    const bloc = blocs.find((b) => b.includes(id));
-    if (!bloc || (cible && bloc.includes(cible))) return;
-    const autres = blocs.filter((b) => b !== bloc);
+    const bouge = (b: string[]) => b.some((x) => portees.includes(x));
+    if (cible && bouge(blocs.find((b) => b.includes(cible)) ?? [])) return;
+    const autres = blocs.filter((b) => !bouge(b));
     const i = cible ? autres.findIndex((b) => b.includes(cible)) : autres.length;
     if (i < 0) return;
-    autres.splice(i, 0, bloc);
+    autres.splice(cible && apres ? i + 1 : i, 0, ...blocs.filter(bouge));
     this.ordre = autres.flat();
   }
 
-  groupeDe(id: string | null): string[] | undefined {
+  groupeDe(id: string | null | undefined): string[] | undefined {
     return this.groupes.find((g) => g.includes(id ?? ''));
   }
 
-  /** Ce que vise la sélection : le groupe entier si la carte tenue en fait partie. */
-  selection(): string[] {
-    if (!this.tenue) return [];
-    return this.groupeDe(this.tenue) ?? [this.tenue];
+  /** Ce qu'on veut poser sur la table : la sélection, ou tout le groupe d'une carte tenue seule. */
+  visees(): string[] {
+    return this.selection.length === 1 ? this.groupeDe(this.selection[0]) ?? this.selection : this.selection;
   }
 
   /** La main découpée en blocs : un groupe, ou une carte seule. */
@@ -139,6 +162,19 @@ export class Rangement {
       blocs.push(bloc);
     }
     return blocs;
+  }
+
+  /** Avance d'un cran. Des cartes éparpillées se rejoignent d'abord, du côté où l'on va. */
+  #deplacer(sens: -1 | 1): void {
+    const blocs = this.blocs();
+    const tenu = (b: string[]) => b.some((id) => this.selection.includes(id));
+    const autres = blocs.filter((b) => !tenu(b));
+    const avant = blocs.findIndex(tenu);
+    const apres = blocs.slice(0, blocs.findLastIndex(tenu)).filter((b) => !tenu(b)).length;
+    const colles = avant === apres;
+    const i = colles ? Math.min(Math.max(avant + sens, 0), autres.length) : sens < 0 ? avant : apres;
+    autres.splice(i, 0, ...blocs.filter(tenu));
+    this.ordre = autres.flat();
   }
 
   /** Oublie les cartes parties, et les groupes réduits à une carte. */

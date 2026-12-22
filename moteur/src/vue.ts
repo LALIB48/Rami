@@ -10,6 +10,8 @@ export type VueJoueur = {
   nbCartes: number; aTalle: boolean;
   /** Le joueur a pris une carte et ne l'a pas encore jetée. */
   carteEnTrop: boolean;
+  /** Sa défausse, la carte la plus récente à la fin. */
+  defausse: Carte[];
 };
 
 export type Vue = {
@@ -23,7 +25,8 @@ export type Vue = {
   donneur: string;
   /** La carte que le prochain joueur peut ramasser, visible de tous. */
   offre: Carte | null;
-  dessusDefausse: Carte | null;
+  /** Id du joueur dont on attend qu'il prenne la prochaine carte. */
+  prochain: string;
   nbPioche: number;
   table: Combinaison[];
   record: number | null;
@@ -42,6 +45,7 @@ export function vuePour(partie: Partie, joueur: string): Vue {
       return {
         ...j, nbCartes: place?.main.length ?? 0, aTalle: place?.aTalle ?? false,
         carteEnTrop: !!place && place.carteDuTour !== null,
+        defausse: place?.defausse ?? [],
       };
     }),
     main: moi?.main ?? [],
@@ -50,8 +54,8 @@ export function vuePour(partie: Partie, joueur: string): Vue {
     peutPiocher: !!moi && peutPrendre(m, moi),
     peutRamasser: !!moi && peutRamasser(m, moi),
     donneur: partie.donneur,
-    offre: m.defausse.find((c) => c.id === offerte) ?? null,
-    dessusDefausse: m.defausse.at(-1) ?? null,
+    offre: m.places.flatMap((p) => p.defausse).find((c) => c.id === offerte) ?? null,
+    prochain: m.places[m.prochain]!.id,
     nbPioche: m.pioche.length,
     table: m.table,
     record: m.record,

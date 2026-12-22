@@ -10,7 +10,7 @@ const JEU = [
   ['piocher', 'Piocher'], ['jeter', 'Jeter'], ['ramasser', 'Ramasser'], ['rendre', 'Rendre la carte'],
   ['grouper', 'Grouper'], ['degrouper', 'Dégrouper'], ['poser', 'Taller / poser'], ['completer', 'Compléter la table'],
   ['trierCouleur', 'Trier par couleur'], ['trierValeur', 'Trier par valeur'],
-  ['annuler', 'Annuler'], ['suite', 'Manche suivante'],
+  ['defausses', 'Voir les défausses'], ['annuler', 'Annuler'], ['suite', 'Manche suivante'],
 ] as const;
 
 export type Action = (typeof JEU)[number][0] | `carte${number}`;
@@ -31,7 +31,7 @@ const DEFAUT: Record<string, Touche> = {
   piocher: t('KeyP', 'P'), jeter: t('KeyJ', 'J'), ramasser: t('KeyR', 'R'), rendre: t('KeyX', 'X'),
   grouper: t('KeyG', 'G'), degrouper: t('KeyD', 'D'), poser: t('KeyT', 'T'), completer: t('KeyC', 'C'),
   trierCouleur: t('KeyF', 'F'), trierValeur: t('KeyV', 'V'),
-  annuler: t('Escape', 'Échap'), suite: t('Enter', 'Entrée'),
+  defausses: t('KeyS', 'S'), annuler: t('Escape', 'Échap'), suite: t('Enter', 'Entrée'),
 };
 
 const CLE = 'rami-touches';
