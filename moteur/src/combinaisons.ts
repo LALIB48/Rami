@@ -60,12 +60,17 @@ export function lireCombinaison(cartes: readonly Carte[]): Combinaison | null {
   return lireTierce(cartes) ?? lireSuivi(cartes);
 }
 
-/** Points pour taller : une combinaison avec joker vaut 0. */
+/** Points pour taller. Un joker vaut la carte qu'il remplace. */
 export function points(c: Combinaison): number {
-  if (!sansJoker(c)) return 0;
   const valeur = (rang: number) => Math.min(rang, 10);
   if (c.type === 'tierce') return c.cartes.length * (c.rang === 1 ? 10 : valeur(c.rang));
   return suite(c.debut, c.cartes.length).reduce((total, rang) => total + valeur(rang), 0);
+}
+
+/** Le total d'un tallage, et la part qui vient des combinaisons sans joker (il en faut 71). */
+export function compter(combinaisons: readonly Combinaison[]): { total: number; sansJoker: number } {
+  const somme = (cs: readonly Combinaison[]) => cs.reduce((n, c) => n + points(c), 0);
+  return { total: somme(combinaisons), sansJoker: somme(combinaisons.filter(sansJoker)) };
 }
 
 /**

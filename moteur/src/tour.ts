@@ -6,7 +6,7 @@
 // peuvent donc avoir leur carte du tour en main au même moment.
 
 import { melanger, type Carte, type Hasard } from './cartes.ts';
-import { completer, echangerJoker, estLibre, lireCombinaison, points } from './combinaisons.ts';
+import { completer, compter, echangerJoker, estLibre, lireCombinaison } from './combinaisons.ts';
 import { ErreurRegle } from './erreur.ts';
 import type { Manche, Partie, Place } from './partie.ts';
 import { cloreManche, designerVainqueur } from './score.ts';
@@ -188,16 +188,17 @@ function taller(partie: Partie, place: Place, groupes: readonly string[][]): voi
     exiger(combinaisons.some((c) => c.type === type && estLibre(c, ramassee)),
       `Il faut un ${nom} libre pour taller : sans joker ni carte ramassée.`);
   }
-  const total = combinaisons.reduce((somme, c) => somme + points(c), 0);
-  const assez = m.record === null ? total >= SEUIL : total > m.record;
+  // 71 points sans joker ouvrent le droit de taller ; ensuite, les jokers comptent dans le total.
+  const { total, sansJoker } = compter(combinaisons);
+  const assez = sansJoker >= SEUIL && total > (m.record ?? 0);
   if (!assez && place.main.length === 1) {
     exigerFin(partie, place); // sans les points, on ne pose que pour finir tout de suite
   } else {
-    if (m.record === null) exiger(total >= SEUIL, `Tu as ${total} points : il en faut au moins ${SEUIL}.`);
-    else exiger(total > m.record, `Tu as ${total} points : il en faut plus de ${m.record}.`);
+    exiger(sansJoker >= SEUIL, `Tu as ${sansJoker} points sans joker : il en faut au moins ${SEUIL}.`);
+    exiger(total > (m.record ?? 0), `Tu as ${total} points : il en faut plus de ${m.record}.`);
   }
   // Un joueur qui finit d'un coup sous le seuil ne doit pas abaisser la barre.
-  if (total >= SEUIL) m.record = Math.max(m.record ?? 0, total);
+  if (assez) m.record = total;
   m.table.push(...combinaisons);
   place.aTalle = true;
   place.vientDeTaller = true;

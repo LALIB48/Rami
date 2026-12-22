@@ -33,9 +33,11 @@ test("l'as se place avant le 2 ou après le roi, jamais entre les deux", () => {
   assert.equal(pts('Ap Ac Ak'), 30);
 });
 
-test('points : figures à 10, zéro avec un joker', () => {
+test('points : figures à 10, un joker vaut la carte remplacée', () => {
   assert.equal(pts('9c 10c Vc Dc'), 39);
-  assert.equal(pts('Rp Rc JK'), 0);
+  assert.equal(pts('Rp Rc JK'), 30);
+  assert.equal(pts('4t JK 6t'), 15);
+  assert.equal(pts('JK 2p 3p'), 6);
 });
 
 test('un seul joker par combinaison', () => {

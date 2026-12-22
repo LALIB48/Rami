@@ -142,14 +142,14 @@ test("une combinaison avec la carte ramassée n'est pas libre", () => {
   refuse(q, taller(q, 'A', 'Rp Rc Rk Rt', '9c 10c Vc Dc'), /suivi libre/);
 });
 
-test('les 71 points se comptent sans joker, et une combinaison avec joker n’aide pas', () => {
-  // 30 (rois) + 39 (9-10-V-D) = 69 sans joker ; dames + joker en « vaudraient » 30 de plus.
+test('il faut 71 points sans joker ; ensuite les combinaisons avec joker comptent', () => {
+  // 30 (rois) + 39 (9-10-V-D) = 69 sans joker ; dames + joker en valent 30 de plus, mais n'aident pas.
   const p = enchainer(table(['Rp Rc Rk 9c 10c Vc Dc Dp Dk JK 2t 4k 6p 8t', NEUTRE[1]!], '3p'), ['A', PIOCHER]);
   refuse(p, taller(p, 'A', 'Rp Rc Rk', '9c 10c Vc Dc', 'Dp Dk JK'), /69 points/);
   // Avec 71 ou plus sans joker, on peut poser la combinaison à joker en même temps.
   const q = enchainer(table(['Rp Rc Rk 9c 10c Vc Dc Dp Dk JK 2t 3t 4t 8t', NEUTRE[1]!], '3p'), ['A', PIOCHER]);
   const r = enchainer(q, taller(q, 'A', 'Rp Rc Rk', '9c 10c Vc Dc', '2t 3t 4t', 'Dp Dk JK'));
-  assert.equal(r.manche.record, 78); // le joker n'a rien rapporté
+  assert.equal(r.manche.record, 108); // 78 sans joker, plus 30
 });
 
 test('71 points ne suffisent pas sans tiercé libre et suivi libre', () => {
@@ -216,4 +216,13 @@ test('finir d’un coup sans les 71 points attend aussi les joueurs d’avant', 
   refuse(p, coup, /attends que A/);
   p = enchainer(p, finir(p, 'A'));
   enchainer(p, coup);
+});
+
+test('pour dépasser un autre tallage, le joker compte, mais il faut toujours 71 sans joker', () => {
+  const p = enchainer(table(['Rp Rc Rk 9c 10c Vc Dc 2t 3t 4t Dp Dk JK 8t', NEUTRE[1]!], '3p'), ['A', PIOCHER]);
+  p.manche.record = 90;
+  const base = ['Rp Rc Rk', '9c 10c Vc Dc'];
+  refuse(p, taller(p, 'A', ...base, '2t 3t 4t'), /78 points : il en faut plus de 90/);
+  refuse(p, taller(p, 'A', ...base, 'Dp Dk JK'), /69 points sans joker/);
+  assert.equal(enchainer(p, taller(p, 'A', ...base, '2t 3t 4t', 'Dp Dk JK')).manche.record, 108);
 });

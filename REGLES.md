@@ -43,8 +43,9 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 ## Taller
 
 - Il faut au moins un tiercé libre et un suivi libre, pour taller comme pour finir.
-- Il faut **71 points ou plus**. Une combinaison avec joker compte 0. Celle qui contient la carte ramassée compte ses points, même si elle n'est pas libre.
-- Si quelqu'un a déjà tallé, il faut **strictement plus** que le meilleur total posé dans la manche.
+- Il faut **71 points ou plus sans joker**, donc avec les seules combinaisons qui n'en contiennent pas. Celle qui contient la carte ramassée compte, même si elle n'est pas libre.
+- Une fois ces 71 points atteints, les combinaisons avec joker comptent aussi dans le total du tallage. Le joker vaut la carte qu'il remplace.
+- Si quelqu'un a déjà tallé, il faut un total **strictement supérieur** au meilleur de la manche.
 - Valeurs : de 2 à 10, la valeur de la carte. Valet, dame et roi valent 10. L'as vaut 10, sauf devant un 2, où il vaut 1.
 - Exception : si l'on finit d'un coup, aucun total n'est exigé. Le tiercé libre et le suivi libre restent obligatoires.
 

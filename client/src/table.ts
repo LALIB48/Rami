@@ -1,8 +1,8 @@
 // La table de jeu : les joueurs autour, leurs défausses, la pioche et les combinaisons au milieu, ma main en bas.
 
-import { estLibre, lireCombinaison, points, type Vue, type VueJoueur } from '../../moteur/src/index.ts';
+import { compter, estLibre, lireCombinaison, points, type Vue, type VueJoueur } from '../../moteur/src/index.ts';
 import { bouton, carte, desordre, dos, duree, el } from './affichage.ts';
-import { agir, aPoser, carteDe, cartesDe, completerTable, dams, dire, jeu, lancer, type Etat, type Panneau } from './jeu.ts';
+import { agir, aPoser, carteDe, cartesDe, completerTable, dams, dire, exclure, jeu, lancer, type Etat, type Panneau } from './jeu.ts';
 import { NB_CARTES, type Action } from './raccourcis.ts';
 
 /** Où s'assoient les autres, de gauche à droite. Le nombre est en % de la largeur. */
@@ -64,6 +64,13 @@ function plaque(e: Etat, v: Vue, j: VueJoueur): HTMLElement {
     el('span', {}, `${j.score} / ${v.limite}`),
     el('small', {}, `${j.nbCartes} carte${j.nbCartes > 1 ? 's' : ''}`),
     el('small', { className: 'etat' }, etat || '\u00A0')); // ligne toujours là, pour que rien ne bouge
+  // Raccourci de l'hôte pour ceux qu'on veut le plus souvent retirer : absents, ou en attente.
+  if (e.hote === jeu.moi && j.id !== jeu.moi && (j.attend || !connecte)) {
+    const b = bouton('✕', () => exclure(j.id, j.nom), true, 'retirer');
+    b.title = `Retirer ${j.nom}`;
+    b.setAttribute('aria-label', b.title);
+    p.append(b);
+  }
   p.dataset.zone = `siege:${j.id}`;
   return p;
 }
@@ -192,12 +199,13 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
   };
 
   const prets = aPoser();
-  const total = prets.combinaisons.reduce((n, c) => n + points(c), 0);
+  const { total, sansJoker } = compter(prets.combinaisons);
   const peutPoser = enJeu && !prets.erreur && prets.ids.length > 0;
   const ferme = v.main.length === 1 && v.avantMoi.length > 0; // fermer trop tôt
-  const seuil = v.record === null ? '71 pour taller' : `plus de ${v.record} pour taller`;
+  const seuil = v.record === null ? '71 sans joker' : `71 sans joker et plus de ${v.record} au total`;
+  const detail = sansJoker < total ? ` dont ${sansJoker} sans joker` : '';
   return el('div', { className: 'zone-main' },
-    el('p', { className: 'statut' }, statut(v), !moi.aTalle && el('span', {}, `${total} points ${prets.choisi ? 'sélectionnés' : 'groupés'}, il en faut ${seuil}`)),
+    el('p', { className: 'statut' }, statut(v), !moi.aTalle && el('span', {}, `${total} points ${prets.choisi ? 'sélectionnés' : 'groupés'}${detail}. Pour taller : ${seuil}`)),
     main,
     el('div', { className: 'actions' },
       action('piocher', 'Piocher', v.peutPiocher, 'principal'),

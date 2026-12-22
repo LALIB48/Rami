@@ -255,3 +255,24 @@ test('le chrono compte la réflexion de chacun, sans les longues pauses', () => 
   assert.equal(c.joueurs.A!.total, 10_000 + 7_000 + PAUSE + 5_000);
   assert.equal(c.total, 25_000 + PAUSE);
 });
+
+test("retirer un arrivant avant sa première manche, même s'il est déjà reparti", async () => {
+  const [a] = await salonDe('A', 'B');
+  a!.dire({ type: 'lancer', limite: 1000 });
+  await a!.attendre('etat', (m) => !!m.vue);
+  for (const reparti of [false, true]) {
+    const c = await client();
+    c.dire({ type: 'rejoindre', code: a!.code, nom: 'C', jeton: null, sauvegarde: null });
+    const { id } = await c.attendre('bienvenue');
+    await a!.attendre('etat', (m) => m.vue!.joueurs.length === 3);
+    if (reparti) {
+      c.ws.close();
+      await a!.attendre('etat', (m) => m.membres.some((x) => !x.connecte));
+    }
+    const avant = salons.get(a!.code)!.partie!.manche;
+    a!.dire({ type: 'exclure', id });
+    const etat = await a!.attendre('etat', (m) => m.membres.length === 2);
+    assert.equal(etat.vue!.joueurs.length, 2);
+    assert.deepEqual(salons.get(a!.code)!.partie!.manche, avant); // la manche en cours n'a pas bougé
+  }
+});

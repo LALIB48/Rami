@@ -79,6 +79,8 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .plaque strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plaque span { font-variant-numeric: tabular-nums; } .plaque small { color: #e9c9b4; line-height: 1.25; } .plaque .etat { color: #f2d59b; font-weight: 700; }
 .plaque.attendu { box-shadow: 0 0 0 2px var(--or), 0 0 22px #dcb56a8c; }
+.retirer { position: absolute; top: -10px; right: -10px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: #c8102e; color: #fff; font-weight: 700; line-height: 28px; box-shadow: 0 2px 6px #000a; }
+.absent:has(.retirer) { opacity: 1; } .absent:has(.retirer) > :not(.retirer) { opacity: .5; }
 .jeton { display: inline-block; width: 18px; margin-left: 6px; border-radius: 50%; background: var(--ivoire); color: var(--encre); font: 700 11px/18px system-ui; }
 .jeton.or { background: var(--or); }
 .eventail { --l: 20px; display: flex; height: 22px; margin-top: -5px; padding-left: 13px; }
