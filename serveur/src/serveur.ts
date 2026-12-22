@@ -91,6 +91,7 @@ export function creerServeur(secret?: string): { http: Server; salons: Map<strin
         }
         if (!place) throw new ErreurRegle("Entre d'abord dans un salon.");
         if (m.type === 'lancer') place.salon.lancer(place.id, m.limite);
+        else if (m.type === 'exclure') place.salon.exclure(place.id, m.id);
         else if (m.type === 'dams') place.salon.dams(place.id, m.oui);
         else if (m.type === 'coup') place.salon.coup(place.id, m.coup);
         else place.salon.mancheSuivante(place.id);

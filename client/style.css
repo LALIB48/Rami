@@ -40,6 +40,7 @@ body:not(.en-partie) main { display: grid; min-height: 100dvh; place-items: cent
 /* La partie occupe tout l'écran */
 .en-partie main { display: flex; flex-direction: column; min-height: 100dvh; padding: 10px 14px 12px; }
 nav { position: absolute; top: 10px; right: 14px; z-index: 5; display: flex; gap: 6px; }
+nav.gauche { left: 14px; right: auto; }
 nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
 
 .tapis {
@@ -153,6 +154,11 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .panneau > button { justify-self: start; } .panneau label input { width: 130px; }
 .touches { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px 26px; }
 .touches div { display: flex; justify-content: space-between; align-items: center; }
+.membres { border-top: 1px solid #ffffff2b; } .membres li { display: flex; justify-content: space-between; align-items: center; min-height: 50px; border-bottom: 1px solid #ffffff2b; }
+.membres small { margin-left: 10px; color: #e9c9b4; }
+.panneau table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.panneau th, .panneau td { padding: 9px 14px 9px 0; border-bottom: 1px solid #ffffff2b; text-align: left; white-space: nowrap; } .panneau th { color: #e9c9b4; font-weight: 400; }
+.panneau td:nth-child(3) { width: 40%; } .panneau td:nth-child(2) { font-weight: 700; } .barre { display: block; height: 10px; border-radius: 5px; background: var(--or); }
 .etalage h3 { margin: 0 0 6px; font-size: 16px; } .etalage h3 small { margin-left: 10px; color: #e9c9b4; font-weight: 400; }
 .etalage { --l: 40px; } .etalage .ligne { gap: 5px; }
 
@@ -171,6 +177,8 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
   .tapis { display: flex; flex-direction: column; flex: none; margin-top: 40px; border-width: 10px; border-radius: 34px; min-height: 0; padding: 10px 6px; }
   .sieges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .siege.haut, .siege.gauche, .siege.droite { position: static; flex-direction: column; translate: none; }
+  nav { right: 8px; gap: 4px; } nav.gauche { left: 8px; } nav button { padding: 0 8px; font-size: 12px; }
+  .panneau { padding: 16px; } .panneau th:nth-child(3), .panneau td:nth-child(3), .panneau th:nth-child(5), .panneau td:nth-child(5) { display: none; } .panneau td, .panneau th { padding-right: 8px; }
   .plaque { width: 106px; font-size: 13px; }
   .centre, .cotes .centre { position: static; min-height: 150px; padding: 14px 0 26px; }
   .tas.mien { position: relative; left: auto; bottom: auto; align-self: center; translate: none; }

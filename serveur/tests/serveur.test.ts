@@ -5,6 +5,8 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { WebSocket } from 'ws';
+import { creerPartie, jouer } from '../../moteur/src/index.ts';
+import { finirTour, nouveauChrono, PAUSE, pointer } from '../src/chrono.ts';
 import type { MessageClient, MessageServeur } from '../src/protocole.ts';
 import { creerServeur } from '../src/serveur.ts';
 
@@ -212,4 +214,44 @@ test('Dams : tous les connectés doivent voter oui, un non annule', async () => 
   assert.equal(neuf.vote, null);
   assert.deepEqual(neuf.vue!.joueurs.map((j) => j.score), [0, 0]);
   assert.equal(neuf.vue!.limite, 700);
+});
+
+test("l'hôte peut retirer un joueur en pleine partie, présent ou déconnecté", async () => {
+  const [a, b, c] = await salonDe('A', 'B', 'C');
+  a!.dire({ type: 'lancer', limite: 1000 });
+  await a!.attendre('etat', (m) => !!m.vue);
+  b!.dire({ type: 'exclure', id: a!.id });
+  assert.match((await b!.attendre('erreur')).message, /hôte/);
+  a!.dire({ type: 'exclure', id: a!.id });
+  assert.match((await a!.attendre('erreur')).message, /toi-même/);
+  b!.ws.close();
+  await a!.attendre('etat', (m) => m.membres.some((x) => !x.connecte));
+  a!.dire({ type: 'exclure', id: b!.id });
+  const etat = await a!.attendre('etat', (m) => m.membres.length === 2);
+  assert.deepEqual(etat.vue!.joueurs.map((j) => j.nom), ['A', 'C']);
+  a!.dire({ type: 'exclure', id: c!.id });
+  const adieu = await c!.attendre('erreur');
+  assert.equal(adieu.fatal, true);
+  assert.equal((await a!.attendre('etat', (m) => m.membres.length === 1)).vue!.vainqueur, a!.id);
+});
+
+test('le chrono compte la réflexion de chacun, sans les longues pauses', () => {
+  let p = creerPartie([{ id: 'A', nom: 'A' }, { id: 'B', nom: 'B' }], 1000, () => 0);
+  const c = nouveauChrono(0);
+  const coup = (id: string, type: 'piocher' | 'jeter', quand: number) => {
+    const avant = p;
+    const carte = p.manche.places.find((x) => x.id === id)!.main[0]!.id;
+    p = jouer(p, id, type === 'jeter' ? { type, carte } : { type }, Math.random);
+    pointer(c, avant, quand);
+    if (type === 'jeter') finirTour(c, id);
+  };
+  coup('A', 'jeter', 10_000); // A a réfléchi 10 s, B ne pouvait rien faire
+  coup('B', 'piocher', 13_000);
+  coup('B', 'jeter', 20_000); // 3 + 7 s ; A pouvait déjà repiocher pendant les 7 s
+  coup('A', 'piocher', 20_000 + 40 * 60_000); // une game de LoL : comptée au plus PAUSE
+  coup('A', 'jeter', 25_000 + 40 * 60_000);
+  assert.deepEqual(c.joueurs.B, { total: 10_000, tours: 1, plusLong: 10_000, enCours: 5_000 });
+  assert.equal(c.joueurs.A!.tours, 2);
+  assert.equal(c.joueurs.A!.total, 10_000 + 7_000 + PAUSE + 5_000);
+  assert.equal(c.total, 25_000 + PAUSE);
 });

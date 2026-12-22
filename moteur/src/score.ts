@@ -22,6 +22,11 @@ export function cloreManche(partie: Partie, gagnant: string | null, double: bool
     joueur.elimine = joueur.score >= partie.limite;
   }
   partie.manche.resultat = resultat;
+  designerVainqueur(partie);
+}
+
+/** S'il ne reste qu'un joueur en jeu, il gagne la partie. */
+export function designerVainqueur(partie: Partie): void {
   const restants = partie.joueurs.filter((j) => !j.elimine);
   if (restants.length === 1) partie.vainqueur = restants[0]!.id;
 }

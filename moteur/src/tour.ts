@@ -9,7 +9,7 @@ import { melanger, type Carte, type Hasard } from './cartes.ts';
 import { completer, echangerJoker, estLibre, lireCombinaison, points } from './combinaisons.ts';
 import { ErreurRegle } from './erreur.ts';
 import type { Manche, Partie, Place } from './partie.ts';
-import { cloreManche } from './score.ts';
+import { cloreManche, designerVainqueur } from './score.ts';
 
 export const SEUIL = 71;
 
@@ -250,7 +250,7 @@ function jeter(partie: Partie, place: Place, position: number, id: string): void
   if (!place.main.length) return cloreManche(partie, place.id, dUnCoup && carte.joker);
 
   // La toute première carte du donneur est proposée à chacun, à son premier tour.
-  if (position === 0 && place.prises === 1) {
+  if (m.attendDonneur) {
     m.carteDonneur = carte.id;
     m.attendDonneur = false;
     return;
@@ -259,4 +259,41 @@ function jeter(partie: Partie, place: Place, position: number, id: string): void
   // S'il a déjà pioché, ou s'il lui reste sa carte du tour précédent, c'est perdu.
   const apres = suivant(m, position);
   if (m.prochain === apres && m.places[apres]!.carteDuTour === null) m.offre = carte.id;
+}
+
+// --- Retirer un joueur ---
+
+/**
+ * Retire un joueur, même en pleine manche. Ses combinaisons restent sur la table ;
+ * sa main et sa défausse retournent, mélangées, sous la pioche.
+ */
+export function retirerJoueur(avant: Partie, id: string, hasard: Hasard): Partie {
+  const partie = structuredClone(avant);
+  const m = partie.manche;
+  const rang = partie.joueurs.findIndex((j) => j.id === id);
+  exiger(rang >= 0, 'Ce joueur ne joue pas cette partie.');
+  // Le tour de donneur continue comme si de rien n'était : le suivant distribuera.
+  if (partie.donneur === id) partie.donneur = partie.joueurs.at(rang - 1)!.id;
+  partie.joueurs.splice(rang, 1);
+
+  const i = m.places.findIndex((p) => p.id === id);
+  if (i >= 0) {
+    const [parti] = m.places.splice(i, 1);
+    const rendues = [...parti!.main, ...parti!.defausse];
+    const rendue = (carte: string | null) => rendues.some((c) => c.id === carte);
+    m.pioche.unshift(...melanger(rendues, hasard));
+    if (rendue(m.offre)) m.offre = null;
+    if (rendue(m.carteDonneur)) m.carteDonneur = null;
+    if (rendue(m.derniereJetee)) m.derniereJetee = null;
+    if (i === 0) m.attendDonneur = false; // plus de première carte à attendre
+    if (i < m.prochain) m.prochain--;
+    m.prochain %= Math.max(m.places.length, 1);
+  }
+  if (m.resultat) {
+    delete m.resultat.points[id];
+    designerVainqueur(partie);
+  } else if (m.places.length < 2) {
+    cloreManche(partie, null, false); // plus personne contre qui jouer : manche nulle
+  }
+  return partie;
 }

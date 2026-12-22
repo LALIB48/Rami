@@ -1,7 +1,8 @@
 // Un salon : ses membres, et la partie qu'ils jouent. Aucun réseau ici, ce qui le rend testable.
 
 import { randomInt, randomUUID } from 'node:crypto';
-import { ajouterJoueur, creerPartie, ErreurRegle, jouer, JOUEURS_MAX, mancheSuivante, vuePour, type Coup, type Partie } from '../../moteur/src/index.ts';
+import { ajouterJoueur, creerPartie, ErreurRegle, jouer, JOUEURS_MAX, mancheSuivante, retirerJoueur, vuePour, type Coup, type Partie } from '../../moteur/src/index.ts';
+import { finirTour, nouveauChrono, pointer, type Chrono } from './chrono.ts';
 import type { MessageServeur } from './protocole.ts';
 import type { Coffre } from './sauvegarde.ts';
 
@@ -12,7 +13,7 @@ type Membre = { id: string; nom: string; jeton: string; connexion: Connexion | n
 /** Ce qu'il faut garder d'un salon pour le reprendre plus tard. */
 type Copie = {
   code: string; version: number; numero: number; donne: number;
-  membres: Omit<Membre, 'connexion'>[]; partie: Partie | null;
+  membres: Omit<Membre, 'connexion'>[]; partie: Partie | null; chrono?: Chrono;
 };
 
 const hasard = () => randomInt(2 ** 32) / 2 ** 32;
@@ -30,6 +31,7 @@ export class Salon {
   /** Vrai si le salon vient d'une copie et que personne n'a rejoué depuis. */
   #repris = false;
   #coffre: Coffre;
+  #chrono = nouveauChrono(Date.now());
   /** Ids de ceux qui ont voté oui pour recommencer ; null s'il n'y a pas de vote. */
   #vote: Set<string> | null = null;
 
@@ -58,6 +60,7 @@ export class Salon {
     const connexion = (id: string) => this.membres.find((m) => m.id === id)?.connexion ?? null;
     this.membres = copie.membres.map((m) => ({ ...m, connexion: connexion(m.id) }));
     this.partie = copie.partie;
+    this.#chrono = copie.chrono ?? nouveauChrono(Date.now());
     this.#numero = copie.numero;
     this.#donne = copie.donne;
     this.#version = copie.version;
@@ -68,6 +71,7 @@ export class Salon {
     const copie: Copie = {
       code: this.code, version: this.#version, numero: this.#numero, donne: this.#donne,
       membres: this.membres.map(({ id, nom, jeton }) => ({ id, nom, jeton })), partie: this.partie,
+      chrono: this.#chrono,
     };
     return this.#coffre.fermer(copie);
   }
@@ -139,16 +143,35 @@ export class Salon {
   #commencer(limite: number): void {
     const presents = this.membres.filter((m) => m.connexion);
     this.partie = creerPartie(presents, limite, hasard);
+    this.#chrono = nouveauChrono(Date.now());
     this.membres = presents;
     this.#vote = null;
     this.#donne++;
     this.#avancer();
   }
 
+  /** L'hôte retire quelqu'un, présent ou non. La partie continue sans lui. */
+  exclure(id: string, cible: string): void {
+    if (id !== this.hote) throw new ErreurRegle("Seul l'hôte peut retirer un joueur.");
+    if (id === cible) throw new ErreurRegle('Tu ne peux pas te retirer toi-même.');
+    const membre = this.membres.find((m) => m.id === cible);
+    if (!membre) throw new ErreurRegle("Ce joueur n'est plus là.");
+    if (this.partie?.joueurs.some((j) => j.id === cible) && !this.partie.vainqueur) {
+      pointer(this.#chrono, this.partie, Date.now());
+      this.partie = retirerJoueur(this.partie, cible, hasard);
+    }
+    this.membres = this.membres.filter((m) => m !== membre);
+    membre.connexion?.envoyer({ type: 'erreur', message: "L'hôte t'a retiré de la partie.", fatal: true });
+    membre.connexion?.remplacer();
+    if (!this.#depouiller()) this.#avancer();
+    this.#annoncer(`${membre.nom} a été retiré de la partie.`);
+  }
+
   /** « Dams » : le premier oui ouvre le vote, un non l'annule, et le dernier oui recommence la partie. */
   dams(id: string, oui: boolean): void {
     if (!this.partie || this.partie.vainqueur) throw new ErreurRegle("Il n'y a pas de partie à recommencer.");
-    const nom = this.membres.find((m) => m.id === id)!.nom;
+    const nom = this.membres.find((m) => m.id === id)?.nom;
+    if (!nom) throw new ErreurRegle('Tu ne fais plus partie de ce salon.');
     if (!oui) {
       if (!this.#vote) return;
       this.#vote = null;
@@ -172,13 +195,20 @@ export class Salon {
 
   coup(id: string, coup: Coup): void {
     if (!this.partie) throw new ErreurRegle("La partie n'a pas commencé.");
-    this.partie = jouer(this.partie, id, coup, hasard);
+    const avant = this.partie;
+    this.partie = jouer(avant, id, coup, hasard);
+    pointer(this.#chrono, avant, Date.now());
+    if (coup.type === 'jeter') finirTour(this.#chrono, id);
     this.#avancer();
   }
 
   mancheSuivante(id: string): void {
     if (!this.partie?.joueurs.some((j) => j.id === id)) throw new ErreurRegle('Tu ne joues pas cette partie.');
-    this.partie = mancheSuivante(this.partie, hasard);
+    const avant = this.partie;
+    this.partie = mancheSuivante(avant, hasard);
+    pointer(this.#chrono, avant, Date.now());
+    this.#chrono.manches++;
+    for (const t of Object.values(this.#chrono.joueurs)) t.enCours = 0; // tours coupés par la fin de la manche
     this.#donne++;
     this.#avancer();
   }
@@ -193,7 +223,7 @@ export class Salon {
     };
     for (const m of this.membres) {
       m.connexion?.envoyer({
-        type: 'etat', code: this.code, donne: this.#donne, hote: this.hote, membres, sauvegarde, vote,
+        type: 'etat', code: this.code, donne: this.#donne, hote: this.hote, membres, sauvegarde, vote, temps: this.#chrono,
         vue: this.partie && vuePour(this.partie, m.id),
       });
     }

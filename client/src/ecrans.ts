@@ -2,8 +2,8 @@
 
 import { JOUEURS_MAX, LIMITE_MAX, LIMITE_MIN, type Vue } from '../../moteur/src/index.ts';
 import type { MessageClient } from '../../serveur/src/protocole.ts';
-import { bouton, carte, el } from './affichage.ts';
-import { dire, jeu, lancer, type Etat } from './jeu.ts';
+import { bouton, carte, duree, el } from './affichage.ts';
+import { dire, exclure, jeu, lancer, type Etat } from './jeu.ts';
 import { ACTIONS } from './raccourcis.ts';
 
 export function accueil(entrer: (demande: MessageClient) => void): Node[] {
@@ -44,7 +44,7 @@ export function salon(e: Etat, quitter: () => void): Node[] {
     el('h1', {}, `Salon ${e.code}`),
     invitation(),
     el('ul', {}, ...e.membres.map((m) => el('li', { className: m.connecte ? '' : 'absent' },
-      m.nom, m.id === e.hote && el('small', {}, 'hôte')))),
+      m.nom, m.id === e.hote ? el('small', {}, 'hôte') : retirer(e, m)))),
     el('p', {}, `${presents} sur ${JOUEURS_MAX} joueurs`),
     ...(e.hote === jeu.moi
       ? [champLimite(), bouton('Lancer la partie', lancer, presents >= 2, 'principal')]
@@ -52,11 +52,15 @@ export function salon(e: Etat, quitter: () => void): Node[] {
     bouton('Quitter', quitter, true, 'discret'))];
 }
 
+/** Le bouton de l'hôte pour retirer quelqu'un ; rien pour les autres joueurs. */
+const retirer = (e: Etat, m: { id: string; nom: string }) =>
+  e.hote === jeu.moi && m.id !== jeu.moi && bouton('Retirer', () => exclure(m.id, m.nom));
+
 /** Le panneau ouvert, ou rien. */
 export function panneau(e: Etat, v: Vue, quitter: () => void): Node | null {
   if (!jeu.panneau) return null;
   const fermer = () => { jeu.panneau = null; jeu.aChanger = null; jeu.dessiner(); };
-  const contenu = { raccourcis: touches, salon: () => reglagesSalon(e, quitter), defausses: () => defausses(v) }[jeu.panneau]();
+  const contenu = { raccourcis: touches, salon: () => reglagesSalon(e, quitter), defausses: () => defausses(v), temps: () => temps(e, v) }[jeu.panneau]();
   const fond = el('div', { className: 'voile' },
     el('section', { className: `panneau ${jeu.panneau}` }, ...contenu, bouton('Fermer', fermer, true, 'principal', jeu.raccourcis.nom('annuler'))));
   fond.onclick = (ev) => { if (ev.target === fond) fermer(); };
@@ -85,7 +89,30 @@ function reglagesSalon(e: Etat, quitter: () => void): Node[] {
     el('h2', {}, `Salon ${e.code}`),
     invitation(),
     el('p', {}, 'On peut arriver en cours de partie : on joue dès la manche suivante, avec le score de celui qui a le plus de points.'),
+    el('ul', { className: 'membres' }, ...e.membres.map((m) => el('li', {},
+      el('span', {}, m.nom, el('small', {}, [m.id === e.hote && 'hôte', !m.connecte && 'déconnecté'].filter(Boolean).join(', '))),
+      retirer(e, m)))),
     bouton('Quitter la partie', quitter),
+  ];
+}
+
+function temps(e: Etat, v: Vue): Node[] {
+  const t = e.temps;
+  const moyenne = (id: string) => { const x = t.joueurs[id]; return x?.tours ? x.total / x.tours : 0; };
+  const joueurs = v.joueurs.filter((j) => t.joueurs[j.id]?.tours).sort((a, b) => moyenne(b.id) - moyenne(a.id));
+  const max = Math.max(...joueurs.map((j) => moyenne(j.id)), 1);
+  return [
+    el('h2', {}, 'Temps de jeu'),
+    el('p', {}, `${duree(t.total)} de jeu, ${t.manches} manche${t.manches > 1 ? 's' : ''}. Une pause compte pour 2 minutes au plus.`),
+    joueurs.length ? el('table', {},
+      el('thead', {}, el('tr', {}, ...['Joueur', 'Par tour', '', 'Plus long', 'Total', 'Tours'].map((x) => el('th', {}, x)))),
+      el('tbody', {}, ...joueurs.map((j) => {
+        const x = t.joueurs[j.id]!;
+        const barre = el('span', { className: 'barre' });
+        barre.style.width = `${(moyenne(j.id) / max) * 100}%`;
+        return el('tr', {}, el('td', {}, j.nom), el('td', {}, duree(moyenne(j.id))), el('td', {}, barre),
+          el('td', {}, duree(x.plusLong)), el('td', {}, duree(x.total)), el('td', {}, String(x.tours)));
+      }))) : el('p', {}, 'Personne n’a encore fini un tour.'),
   ];
 }
 

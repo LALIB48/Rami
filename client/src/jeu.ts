@@ -11,7 +11,7 @@ import { Rangement } from './rangement.ts';
 export type Etat = Extract<MessageServeur, { type: 'etat' }>;
 /** Un endroit de la table où la sélection peut aller. */
 export type Cible = { combinaison: number; coup: Coup; cote: string };
-export type Panneau = 'raccourcis' | 'salon' | 'defausses';
+export type Panneau = 'raccourcis' | 'salon' | 'defausses' | 'temps';
 
 export const jeu = {
   etat: null as Etat | null,
@@ -50,6 +50,12 @@ export const lancer = () => envoyer({ type: 'lancer', limite: Number(jeu.limite)
 /** Propose de recommencer la partie, ou vote oui si un vote est ouvert. */
 export function dams(oui = true): void {
   if (!jeu.etat?.vue?.vainqueur) envoyer({ type: 'dams', oui });
+}
+
+/** L'hôte retire un joueur, après confirmation. */
+export function exclure(id: string, nom: string): void {
+  const suite = jeu.etat?.vue && !jeu.etat.vue.vainqueur ? ' La partie continue sans lui et ses points sont perdus.' : '';
+  if (confirm(`Retirer ${nom} ?${suite}`)) envoyer({ type: 'exclure', id });
 }
 
 export const carteDe = (id: string) => jeu.etat?.vue?.main.find((c) => c.id === id);
@@ -146,8 +152,8 @@ export function agir(action: Action): void {
     jeu.panneau = null;
     return jeu.dessiner();
   }
-  if (action === 'defausses') {
-    jeu.panneau = 'defausses';
+  if (action === 'defausses' || action === 'temps') {
+    jeu.panneau = action;
     return jeu.dessiner();
   }
   if (action === 'dams') return dams();

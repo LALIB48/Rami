@@ -73,6 +73,7 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 
 - On peut rejoindre à tout moment, dans la limite de 6 joueurs. On joue à partir de la manche suivante.
 - On prend alors le score du joueur encore en jeu qui a le plus de points.
+- L'hôte (le plus ancien connecté) peut retirer un joueur à tout moment. Ses combinaisons restent sur la table, sa main et sa défausse retournent sous la pioche. S'il revient, c'est comme un nouvel arrivant.
 - **Dams** : n'importe qui peut proposer de recommencer la partie à zéro. Il faut que tous les joueurs connectés votent oui. Un seul non annule le vote.
 
 ## Précisions

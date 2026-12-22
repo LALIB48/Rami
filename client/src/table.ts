@@ -1,7 +1,7 @@
 // La table de jeu : les joueurs autour, leurs défausses, la pioche et les combinaisons au milieu, ma main en bas.
 
 import { estLibre, lireCombinaison, points, type Vue, type VueJoueur } from '../../moteur/src/index.ts';
-import { bouton, carte, desordre, dos, el } from './affichage.ts';
+import { bouton, carte, desordre, dos, duree, el } from './affichage.ts';
 import { agir, aPoser, carteDe, cartesDe, completerTable, dams, dire, jeu, lancer, type Etat, type Panneau } from './jeu.ts';
 import { NB_CARTES, type Action } from './raccourcis.ts';
 
@@ -24,9 +24,10 @@ export function table(e: Etat, v: Vue): Node[] {
   const places = PLACES[autres.length]!;
   const ouvrir = (p: Panneau) => () => { jeu.panneau = p; jeu.dessiner(); };
   return [
-    el('nav', {}, !v.vainqueur && bouton('Dams', () => agir('dams'), !e.vote, '', jeu.raccourcis.nom('dams')),
-      bouton('Défausses', ouvrir('defausses'), true, '', jeu.raccourcis.nom('defausses')),
-      bouton('Raccourcis', ouvrir('raccourcis')), bouton('Salon', ouvrir('salon'))),
+    el('nav', { className: 'gauche' }, !v.vainqueur && bouton('Dams', () => agir('dams'), !e.vote, '', jeu.raccourcis.nom('dams')),
+      bouton('Temps', ouvrir('temps'), true, '', jeu.raccourcis.nom('temps'))),
+    el('nav', {}, bouton('Défausses', ouvrir('defausses'), true, '', jeu.raccourcis.nom('defausses')),
+      bouton('Touches', ouvrir('raccourcis')), bouton('Salon', ouvrir('salon'))),
     e.vote && scrutin(e, e.vote),
     el('div', { className: `tapis ${places.includes('gauche') ? 'cotes' : ''}` },
       el('div', { className: 'sieges' }, ...autres.map((j, k) => siege(e, v, j, places[k]!))),
@@ -215,12 +216,13 @@ function resultat(e: Etat, v: Vue): HTMLElement {
   const r = v.resultat!;
   const nomDe = (id: string | null) => v.joueurs.find((j) => j.id === id)?.nom ?? '';
   const titre = v.vainqueur ? `${nomDe(v.vainqueur)} gagne la partie !`
-    : r.gagnant ? `${nomDe(r.gagnant)} a fini${r.double ? ' avec un joker : points doublés' : ' la manche'}` : 'Manche nulle : plus de cartes';
+    : r.gagnant ? `${nomDe(r.gagnant)} a fini${r.double ? ' avec un joker : points doublés' : ' la manche'}` : 'Manche nulle';
+  const parTour = (id: string) => { const t = e.temps.joueurs[id]; return t?.tours ? `${duree(t.total / t.tours)} par tour` : ''; };
   return el('div', { className: 'resultat' },
     el('h2', {}, titre),
     el('ul', {}, ...v.joueurs.filter((j) => j.id in r.points).map((j) =>
       el('li', { className: j.elimine ? 'absent' : '' }, el('span', {}, j.nom), el('b', {}, `+${r.points[j.id]}`),
-        el('small', {}, `${j.score}${j.elimine ? ', éliminé' : ''}`)))),
+        el('small', {}, `${j.score}${j.elimine ? ', éliminé' : ''}`), el('small', {}, parTour(j.id))))),
     v.vainqueur
       ? e.hote === jeu.moi ? bouton('Nouvelle partie', lancer, true, 'principal') : el('p', {}, "L'hôte peut lancer une nouvelle partie.")
       : v.joueurs.some((j) => j.id === jeu.moi) && action('suite', 'Manche suivante', true, 'principal'));

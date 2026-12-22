@@ -1,6 +1,7 @@
 // Les messages échangés entre la page et le serveur, et la vérification de ce qui arrive.
 
 import type { Coup, Vue } from '../../moteur/src/index.ts';
+import type { Chrono } from './chrono.ts';
 
 export type MessageClient =
   | { type: 'creer'; nom: string }
@@ -10,6 +11,8 @@ export type MessageClient =
   | { type: 'mancheSuivante' }
   /** « Dams » : propose de recommencer la partie, ou vote. */
   | { type: 'dams'; oui: boolean }
+  /** L'hôte retire un joueur du salon et de la partie. */
+  | { type: 'exclure'; id: string }
   /** Envoyé de temps en temps pour qu'un hébergeur gratuit ne s'endorme pas en pleine partie. */
   | { type: 'present' };
 
@@ -18,7 +21,7 @@ export type Membre = { id: string; nom: string; connecte: boolean };
 export type MessageServeur =
   /** `jeton` est le secret qui permet au joueur de retrouver sa place. */
   | { type: 'bienvenue'; code: string; id: string; jeton: string }
-  | { type: 'etat'; code: string; /** Change à chaque distribution. */ donne: number; hote: string | null; membres: Membre[]; vue: Vue | null;
+  | { type: 'etat'; code: string; /** Change à chaque distribution. */ donne: number; hote: string | null; membres: Membre[]; vue: Vue | null; temps: Chrono;
     /** Le vote en cours pour recommencer : ids de ceux qui ont dit oui, et de ceux qu'on attend. */
     vote: { oui: string[]; attendus: string[] } | null;
     /** Copie chiffrée du salon, à garder et à rendre en cas de redémarrage du serveur. */ sauvegarde: string }
@@ -53,6 +56,7 @@ export function lireMessage(brut: string): MessageClient | null {
       && (m.sauvegarde === null || (typeof m.sauvegarde === 'string' && m.sauvegarde.length <= 50_000)) ? m : null;
     case 'lancer': return typeof m.limite === 'number' ? m : null;
     case 'dams': return typeof m.oui === 'boolean' ? m : null;
+    case 'exclure': return texte(m.id) ? m : null;
     case 'coup': return coupValide(m.coup) ? m : null;
     case 'mancheSuivante': case 'present': return m;
     default: return null;

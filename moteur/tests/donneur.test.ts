@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { creerPartie, ErreurRegle, jouer, vuePour, type Coup, type Partie } from '../src/index.ts';
+import { creerPartie, mancheSuivante, retirerJoueur, ErreurRegle, jouer, vuePour, type Coup, type Partie } from '../src/index.ts';
 import { PIOCHER, RAMASSER, enchainer, graine, ids, prendre, taller } from './outils.ts';
 
 const refuse = (p: Partie, [qui, coup]: [string, Coup], motif: RegExp) =>
@@ -81,4 +81,49 @@ test('chaque joueur a sa défausse ; pioche vide : tout est remélangé sauf la 
   p = enchainer(p, ['D', PIOCHER]);
   assert.equal(p.manche.pioche.length, 1); // A et B remélangées, D en a pris une
   assert.deepEqual(p.manche.places.map((x) => x.defausse.length), [0, 0, 1, 0]);
+});
+
+// --- Retirer un joueur ---
+
+const retirer = (p: Partie, id: string) => {
+  const q = retirerJoueur(p, id, graine(5));
+  const m = q.manche;
+  const toutes = [...m.pioche, ...m.table.flatMap((c) => c.cartes), ...m.places.flatMap((x) => [...x.main, ...x.defausse])];
+  assert.equal(new Set(toutes.map((c) => c.id)).size, 108);
+  assert.equal(toutes.length, 108);
+  return q;
+};
+
+test('retirer celui qu’on attend : le suivant peut piocher', () => {
+  let p = enchainer(distribuee(), jeterUne(distribuee(), 'A'), ['B', PIOCHER]);
+  p = retirer(p, 'C');
+  assert.equal(vuePour(p, 'D').peutPiocher, true);
+  p = retirer(p, 'B'); // il avait sa carte en main, avant `prochain`
+  assert.equal(vuePour(p, 'D').peutPiocher, true);
+  p = enchainer(p, ['D', PIOCHER], ['A', PIOCHER]);
+});
+
+test('retirer le donneur avant sa première carte débloque la manche', () => {
+  let p = retirer(distribuee(), 'A');
+  assert.equal(vuePour(p, 'B').peutPiocher, true);
+  p = enchainer(p, ['B', PIOCHER]);
+  p = enchainer(p, jeterUne(p, 'B')); // B n'est pas donneur : sa carte n'est pas offerte à la table
+  assert.equal(vuePour(p, 'C').peutRamasser, false);
+  p = enchainer(p, ['C', PIOCHER], ['D', PIOCHER]);
+  p.manche.resultat = { gagnant: 'B', double: false, points: {} };
+  assert.equal(mancheSuivante(p, graine(1)).donneur, 'B'); // celui qui suivait A
+});
+
+test('retirer celui dont la carte était à ramasser retire aussi l’offre', () => {
+  let p = enchainer(distribuee(), jeterUne(distribuee(), 'A'), ['B', PIOCHER], ['C', PIOCHER], ['D', PIOCHER]);
+  p = enchainer(p, jeterUne(p, 'D'));
+  assert.equal(vuePour(p, 'A').peutRamasser, true);
+  p = retirer(p, 'D');
+  assert.equal(vuePour(p, 'A').peutRamasser, false);
+  enchainer(p, ['A', PIOCHER]);
+});
+
+test('à deux, retirer l’autre donne la victoire', () => {
+  const p = creerPartie([{ id: 'A', nom: 'A' }, { id: 'B', nom: 'B' }], 1000, () => 0);
+  assert.equal(retirer(p, 'B').vainqueur, 'A');
 });

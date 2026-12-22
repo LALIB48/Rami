@@ -35,6 +35,14 @@ export function carte(c: Carte, onclick?: (e: MouseEvent) => void, classes = '')
   return e;
 }
 
+/** 75000 -> « 1 min 15 s » */
+export function duree(ms: number): string {
+  const s = Math.round(ms / 1000);
+  if (s < 60) return `${s} s`;
+  const min = Math.floor(s / 60);
+  return min < 60 ? `${min} min ${s % 60} s` : `${Math.floor(min / 60)} h ${min % 60} min`;
+}
+
 export const dos = (classes = '') => el('span', { className: `carte dos ${classes}` });
 
 /** Nombre entre -1 et 1, toujours le même pour un même texte : une carte jetée garde sa place dans le tas. */
