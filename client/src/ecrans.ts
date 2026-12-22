@@ -70,6 +70,7 @@ function touches(): Node[] {
     el('p', {}, `Plusieurs cartes à la fois : Ctrl + clic, ou deux fois ${jeu.raccourcis.nom('selectionner')} sur chaque carte. Les flèches les déplacent ensuite ensemble, et ${jeu.raccourcis.nom('grouper')} les groupe d'un coup.`),
     el('p', {}, `${jeu.raccourcis.nom('defaire')} annule ton dernier rangement (déplacement, groupe, tri), jamais un coup joué. Dans un groupe, déplace une carte seule pour changer l'ordre.`),
     el('p', {}, `Groupe entier : ${jeu.raccourcis.nom('selectionnerGroupe')}, ou clic sur son étiquette.`),
+    el('p', {}, `Taller ou poser une partie seulement : sélectionne les groupes voulus (Ctrl + clic sur les étiquettes, ou deux fois ${jeu.raccourcis.nom('selectionnerGroupe')} sur chacun), puis ${jeu.raccourcis.nom('poser')}. Sans sélection, tous tes groupes partent.`),
     el('div', { className: 'touches' }, ...ACTIONS.map(([a, nom]) => el('div', {}, nom,
       bouton(jeu.aChanger === a ? 'Appuie…' : jeu.raccourcis.nom(a), () => {
         jeu.aChanger = jeu.aChanger === a ? null : a;

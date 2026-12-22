@@ -43,7 +43,26 @@ export const carteOfferte = (m: Manche, place: Place): string | null =>
   place.prises === 0 ? m.carteDonneur : m.offre;
 
 export function peutRamasser(m: Manche, place: Place): boolean {
-  return peutPrendre(m, place) && carteOfferte(m, place) !== null;
+  return peutPrendre(m, place) && carteOfferte(m, place) !== null && place.main.length > 1;
+}
+
+/**
+ * Les joueurs qui ont pris leur carte avant celui-ci et n'ont pas encore jeté.
+ * Tant qu'il en reste, il ne peut pas finir : ils pourraient finir avant lui.
+ */
+export function pasEncoreJete(m: Manche, place: Place): Place[] {
+  const n = m.places.length;
+  // Les cartes se prennent dans l'ordre : plus on est loin derrière `prochain`, plus on a pris tôt.
+  const anciennete = (p: Place) => {
+    if (p.doitPoser) return 0; // vient de ramasser : personne n'a pris après lui
+    return ((m.prochain - m.places.indexOf(p) + n - 1) % n) + 1;
+  };
+  return m.places.filter((p) => p !== place && p.carteDuTour !== null && anciennete(p) > anciennete(place));
+}
+
+function exigerFin(partie: Partie, place: Place): void {
+  const noms = pasEncoreJete(partie.manche, place).map((p) => partie.joueurs.find((j) => j.id === p.id)!.nom);
+  exiger(!noms.length, `Pour finir, attends que ${noms.join(' et ')} ${noms.length > 1 ? 'aient' : 'ait'} joué : c'était avant toi.`);
 }
 
 export function jouer(avant: Partie, joueur: string, coup: Coup, hasard: Hasard): Partie {
@@ -58,7 +77,7 @@ export function jouer(avant: Partie, joueur: string, coup: Coup, hasard: Hasard)
     case 'piocher': piocher(partie, place, hasard); break;
     case 'ramasser': ramasser(m, place); break;
     case 'rendre': rendre(m, place); break;
-    case 'taller': taller(m, place, coup.combinaisons); break;
+    case 'taller': taller(partie, place, coup.combinaisons); break;
     case 'poser': poser(m, place, coup.cartes); break;
     case 'completer': completerTable(m, place, coup.combinaison, coup.cartes, coup.auDebut); break;
     case 'echangerJoker': recupererJoker(m, place, coup.combinaison, coup.carte); break;
@@ -106,6 +125,7 @@ function ramasser(m: Manche, place: Place): void {
   const id = carteOfferte(m, place);
   exiger(id, place.prises > 0 ? 'Tu ne peux pas prendre la carte du joueur précédent.'
     : 'Au premier tour, on ne ramasse que la carte du donneur.');
+  exiger(place.main.length > 1, 'Avec une seule carte en main, tu dois piocher.');
   const pile = m.places.find((p) => p.defausse.some((c) => c.id === id))!.defausse;
   const carte = pile.splice(pile.findIndex((c) => c.id === id), 1)[0]!;
   place.main.push(carte);
@@ -153,7 +173,8 @@ function sortir(m: Manche, place: Place, ids: readonly string[]): Carte[] {
   return cartes;
 }
 
-function taller(m: Manche, place: Place, groupes: readonly string[][]): void {
+function taller(partie: Partie, place: Place, groupes: readonly string[][]): void {
+  const m = partie.manche;
   exiger(!place.aTalle, 'Tu as déjà tallé.');
   const ramassee = place.doitPoser ? place.carteDuTour : null;
   const cartes = sortir(m, place, groupes.flat());
@@ -167,8 +188,10 @@ function taller(m: Manche, place: Place, groupes: readonly string[][]): void {
       `Il faut un ${nom} libre pour taller : sans joker ni carte ramassée.`);
   }
   const total = combinaisons.reduce((somme, c) => somme + points(c), 0);
-  const finitDUnCoup = place.main.length === 1;
-  if (!finitDUnCoup) {
+  const assez = m.record === null ? total >= SEUIL : total > m.record;
+  if (!assez && place.main.length === 1) {
+    exigerFin(partie, place); // sans les points, on ne pose que pour finir tout de suite
+  } else {
     if (m.record === null) exiger(total >= SEUIL, `Tu as ${total} points : il en faut au moins ${SEUIL}.`);
     else exiger(total > m.record, `Tu as ${total} points : il en faut plus de ${m.record}.`);
   }
@@ -217,6 +240,7 @@ function jeter(partie: Partie, place: Place, position: number, id: string): void
   exiger(place.carteDuTour !== null, "Prends d'abord une carte.");
   exiger(!place.doitPoser, "Pose d'abord la carte ramassée, ou rends-la.");
   const carte = retirer(place, [id])[0]!;
+  if (!place.main.length) exigerFin(partie, place);
   place.defausse.push(carte);
   m.derniereJetee = carte.id;
   const dUnCoup = place.vientDeTaller;

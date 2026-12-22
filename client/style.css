@@ -56,7 +56,8 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
   position: relative; flex: none; width: var(--l); height: calc(var(--l) * 1.42); padding: 0; border: 0; border-radius: calc(var(--l) * .1);
   background: var(--ivoire); color: var(--encre); font-size: calc(var(--l) * .34); line-height: 1; box-shadow: 0 1px 3px #0009, inset 0 0 0 1px #0000001f;
 }
-.carte b { position: absolute; top: 7%; left: 9%; letter-spacing: -.04em; }
+.carte b { position: absolute; top: 7%; left: 8%; display: grid; justify-items: center; letter-spacing: -.04em; }
+.carte b small { font-size: .82em; font-weight: 400; line-height: 1; }
 .carte i { position: absolute; right: 8%; bottom: 6%; font-style: normal; font-size: 1.75em; }
 .rouge { color: #c8102e; } .joker { color: #6d28a8; }
 .dos {
@@ -105,7 +106,7 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .combi > span { display: flex; } .combi .carte + .carte { margin-left: calc(var(--l) * -.42); }
 .combi:hover .carte { box-shadow: 0 0 0 1px var(--or), 0 2px 5px #0009; }
 .combi.visee { outline: 3px solid var(--or); outline-offset: 4px; }
-.combi small { position: absolute; top: calc(100% + 6px); left: 50%; z-index: 4; translate: -50% 0; padding: 1px 8px; border-radius: 6px; background: var(--or); color: #2a1608; font-weight: 700; white-space: nowrap; }
+.combi > small { position: absolute; top: calc(100% + 6px); left: 50%; z-index: 4; translate: -50% 0; padding: 1px 8px; border-radius: 6px; background: var(--or); color: #2a1608; font-weight: 700; white-space: nowrap; }
 .devise { color: #ffffff1f; font-size: clamp(30px, 5vw, 64px); }
 
 /* Devant moi */

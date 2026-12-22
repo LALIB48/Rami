@@ -239,3 +239,15 @@ test('sélectionner un groupe entier : il bouge d’un bloc, et se relâche', ()
   r.selectionnerGroupe('b', true); // Ctrl : ne retire que le groupe
   assert.deepEqual(r.selection, ['e']);
 });
+
+test('double Maj+Espace : plusieurs groupes sélectionnés au clavier', () => {
+  const r = main('a b c d e f');
+  grouper(r, 'ab');
+  grouper(r, 'de');
+  r.aller(0);
+  r.selectionnerGroupe();
+  r.poursuivre(true);
+  r.aller(3);
+  r.selectionnerGroupe();
+  assert.deepEqual(r.selection, ['a', 'b', 'd', 'e']);
+});

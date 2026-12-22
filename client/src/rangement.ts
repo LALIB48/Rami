@@ -95,10 +95,12 @@ export class Rangement {
     this.collecte = false;
   }
 
-  /** Double Espace : garde la carte du curseur et laisse aller en chercher d'autres. */
-  poursuivre(): void {
+  /** Double Espace : garde la carte du curseur (ou son groupe) et laisse aller en chercher d'autres. */
+  poursuivre(groupe = false): void {
     if (!this.curseur || this.choix) return;
-    if (!this.selection.includes(this.curseur)) this.selection.push(this.curseur);
+    for (const id of (groupe && this.groupeDe(this.curseur)) || [this.curseur]) {
+      if (!this.selection.includes(id)) this.selection.push(id);
+    }
     this.collecte = true;
   }
 

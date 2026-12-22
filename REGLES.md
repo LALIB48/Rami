@@ -36,6 +36,7 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 - Piocher fait renoncer à cette carte.
 - Au premier tour de table, seule la carte du donneur peut être ramassée.
 - Hors carte du donneur, la carte ramassée doit être posée pendant ce tour, soit en tallant, soit sur la table.
+- Avec une seule carte en main, on ne peut plus ramasser : il faut piocher.
 - Tant qu'elle n'est pas posée, on peut la rendre et piocher à la place. Le joueur suivant attend ce choix.
 
 ## Taller
@@ -55,6 +56,7 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 ## Finir et compter
 
 - Pour finir, il faut toujours jeter une dernière carte.
+- On ne peut finir que si tous ceux qui ont pris leur carte avant soi ont fini leur tour. Sinon, on attend : ils pourraient finir avant.
 - Le joueur qui finit marque 0.
 - Un joueur qui a tallé marque 10 par carte restante et 20 par joker.
 - Un joueur qui n'a pas tallé marque 100.

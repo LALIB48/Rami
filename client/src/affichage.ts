@@ -28,7 +28,7 @@ export function carte(c: Carte, onclick?: (e: MouseEvent) => void, classes = '')
   const teinte = c.joker ? 'joker' : c.couleur === 'coeur' || c.couleur === 'carreau' ? 'rouge' : '';
   const signe = c.joker ? '★' : `${SIGNES[c.couleur]}\uFE0E`;
   const e = el(onclick ? 'button' : 'span', { className: `carte ${teinte} ${classes}`, title: nomCarte(c) },
-    el('b', {}, c.joker ? 'JK' : RANGS[c.rang] ?? String(c.rang)), el('i', {}, signe));
+    el('b', {}, c.joker ? 'JK' : RANGS[c.rang] ?? String(c.rang), el('small', {}, signe)), el('i', {}, signe));
   e.dataset.id = c.id;
   e.setAttribute('aria-label', nomCarte(c));
   if (onclick) e.onclick = onclick as (e: Event) => void;

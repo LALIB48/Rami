@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ErreurRegle, jouer, type Coup, type Partie } from '../src/index.ts';
+import { ErreurRegle, jouer, vuePour, type Coup, type Partie } from '../src/index.ts';
 import { PIOCHER, RAMASSER, enchainer, graine, ids, jeter, table, taller } from './outils.ts';
 
 const refuse = (p: Partie, [qui, coup]: [string, Coup], motif: RegExp) =>
@@ -140,4 +140,80 @@ test("une combinaison avec la carte ramassée n'est pas libre", () => {
   refuse(p, taller(p, 'A', 'Rp Rc Rk', '9c 10c Vc Dc', '4t 5t 6t'), /tiercé libre/);
   const q = aRamasse('Rp Rc Rk Rt 9c 10c Vc 2p 7k Ac 3k 8p 5p 2t', 'Dc');
   refuse(q, taller(q, 'A', 'Rp Rc Rk Rt', '9c 10c Vc Dc'), /suivi libre/);
+});
+
+test('les 71 points se comptent sans joker, et une combinaison avec joker n’aide pas', () => {
+  // 30 (rois) + 39 (9-10-V-D) = 69 sans joker ; dames + joker en « vaudraient » 30 de plus.
+  const p = enchainer(table(['Rp Rc Rk 9c 10c Vc Dc Dp Dk JK 2t 4k 6p 8t', NEUTRE[1]!], '3p'), ['A', PIOCHER]);
+  refuse(p, taller(p, 'A', 'Rp Rc Rk', '9c 10c Vc Dc', 'Dp Dk JK'), /69 points/);
+  // Avec 71 ou plus sans joker, on peut poser la combinaison à joker en même temps.
+  const q = enchainer(table(['Rp Rc Rk 9c 10c Vc Dc Dp Dk JK 2t 3t 4t 8t', NEUTRE[1]!], '3p'), ['A', PIOCHER]);
+  const r = enchainer(q, taller(q, 'A', 'Rp Rc Rk', '9c 10c Vc Dc', '2t 3t 4t', 'Dp Dk JK'));
+  assert.equal(r.manche.record, 78); // le joker n'a rien rapporté
+});
+
+test('71 points ne suffisent pas sans tiercé libre et suivi libre', () => {
+  const p = enchainer(table(['Rp Rc Rk Rt Dp Dc Dk Dt 5t 6t JK 2k 4k 8t', NEUTRE[1]!], '3p'), ['A', PIOCHER]);
+  refuse(p, taller(p, 'A', 'Rp Rc Rk Rt', 'Dp Dc Dk Dt', '5t 6t JK'), /suivi libre/); // 80 points
+});
+
+test('avec une seule carte en main, on ne peut plus ramasser', () => {
+  const p = apresUnTour();
+  assert.equal(vuePour(p, 'A').peutRamasser, true);
+  place(p, 'A').main.splice(1);
+  assert.equal(vuePour(p, 'A').peutRamasser, false);
+  refuse(p, ['A', RAMASSER], /une seule carte/);
+  enchainer(p, ['A', PIOCHER]);
+});
+
+/** A, B et C ont pioché dans cet ordre ; `qui` a tallé et n'a plus que sa carte du tour. */
+const presqueFini = (...qui: string[]) => {
+  const p = enchainer(apresUnTour(), ['A', PIOCHER], ['B', PIOCHER], ['C', PIOCHER]);
+  for (const id of qui) {
+    const x = place(p, id);
+    x.aTalle = true;
+    x.main = x.main.filter((c) => c.id === x.carteDuTour);
+  }
+  return p;
+};
+const finir = (p: Partie, id: string): [string, Coup] => [id, { type: 'jeter', carte: place(p, id).carteDuTour! }];
+
+test('pour finir, tous ceux qui ont pris leur carte avant doivent avoir joué', () => {
+  let p = presqueFini('B');
+  assert.deepEqual(vuePour(p, 'B').avantMoi, ['A']);
+  refuse(p, finir(p, 'B'), /attends que A ait joué/);
+  p = enchainer(p, finir(p, 'A')); // A a fini son tour ; C, qui a pris après B, ne compte pas
+  assert.deepEqual(vuePour(p, 'B').avantMoi, []);
+  assert.equal(enchainer(p, finir(p, 'B')).manche.resultat!.gagnant, 'B');
+});
+
+test('si deux joueurs peuvent finir, c’est celui qui a pris sa carte en premier', () => {
+  const p = presqueFini('A', 'C');
+  refuse(p, finir(p, 'C'), /attends que A et B aient joué/);
+  assert.equal(enchainer(p, finir(p, 'A')).manche.resultat!.gagnant, 'A');
+});
+
+test('un joueur en retard d’un tour complet bloque, celui qui vient de reprendre une carte non', () => {
+  // A traîne avec sa carte ; B et C ont joué. Puis B, seul en retard, et A repioche après lui.
+  let p = presqueFini('B');
+  p = enchainer(p, finir(p, 'C'), finir(p, 'A'), ['A', PIOCHER]);
+  assert.deepEqual(vuePour(p, 'B').avantMoi, []);
+  assert.deepEqual(vuePour(p, 'A').avantMoi, ['B']);
+  assert.equal(enchainer(p, finir(p, 'B')).manche.resultat!.gagnant, 'B');
+});
+
+test('jeter une carte qui ne finit pas la manche reste libre', () => {
+  const p = presqueFini();
+  enchainer(p, finir(p, 'C'));
+});
+
+test('finir d’un coup sans les 71 points attend aussi les joueurs d’avant', () => {
+  const petit = ['2p 2c 2k', '3t 4t 5t', '3p 4p 5p', '4c 4k 4p', '7p 8p'];
+  let p = table([NEUTRE[2]!.replace('2p', 'Dt').replace('3p', 'Dc'), petit.join(' ')], 'Rk 9p');
+  p = enchainer(p, ['A', PIOCHER], ['B', PIOCHER]);
+  place(p, 'B').main.push(...p.manche.pioche.splice(-1)); // la carte à jeter
+  const coup = taller(p, 'B', ...petit.slice(0, 4), '7p 8p 9p');
+  refuse(p, coup, /attends que A/);
+  p = enchainer(p, finir(p, 'A'));
+  enchainer(p, coup);
 });

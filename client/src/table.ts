@@ -2,7 +2,7 @@
 
 import { estLibre, lireCombinaison, points, type Vue, type VueJoueur } from '../../moteur/src/index.ts';
 import { bouton, carte, desordre, dos, el } from './affichage.ts';
-import { agir, carteDe, cartesDe, combinaisons, completerTable, dire, jeu, lancer, type Etat, type Panneau } from './jeu.ts';
+import { agir, aPoser, carteDe, cartesDe, completerTable, dire, jeu, lancer, type Etat, type Panneau } from './jeu.ts';
 import { NB_CARTES, type Action } from './raccourcis.ts';
 
 /** Où s'assoient les autres, dans le sens du jeu : de ma gauche à ma droite. Le nombre est en % de la largeur. */
@@ -117,6 +117,10 @@ function centre(v: Vue): HTMLElement {
 function statut(v: Vue): string {
   if (v.doitPoser) return 'Pose la carte ramassée, ou rends-la.';
   if (v.carteDuTour) {
+    if (v.main.length === 1 && v.avantMoi.length) {
+      const noms = v.avantMoi.map((id) => v.joueurs.find((j) => j.id === id)?.nom);
+      return `Pour fermer, attends que ${noms.join(' et ')} ${noms.length > 1 ? 'aient' : 'ait'} joué : c’était avant toi.`;
+    }
     return v.prochain === jeu.moi ? 'Tout le monde t’attend : jette une carte.' : 'Pose tes combinaisons si tu peux, puis jette une carte.';
   }
   const attendu = v.joueurs.find((j) => j.id === v.prochain);
@@ -169,17 +173,19 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
     jeu.dessiner();
   };
 
-  const prets = combinaisons();
-  const total = prets.reduce((n, g) => n + points(g.c), 0);
+  const prets = aPoser();
+  const total = prets.combinaisons.reduce((n, c) => n + points(c), 0);
+  const peutPoser = enJeu && !prets.erreur && prets.ids.length > 0;
+  const ferme = v.main.length === 1 && v.avantMoi.length > 0; // fermer trop tôt
   const seuil = v.record === null ? '71 pour taller' : `plus de ${v.record} pour taller`;
   return el('div', { className: 'zone-main' },
-    el('p', { className: 'statut' }, statut(v), !moi.aTalle && el('span', {}, `${total} points groupés, il en faut ${seuil}`)),
+    el('p', { className: 'statut' }, statut(v), !moi.aTalle && el('span', {}, `${total} points ${prets.choisi ? 'sélectionnés' : 'groupés'}, il en faut ${seuil}`)),
     main,
     el('div', { className: 'actions' },
       action('piocher', 'Piocher', v.peutPiocher, 'principal'),
       v.doitPoser ? action('rendre', 'Rendre') : action('ramasser', 'Ramasser', v.peutRamasser, 'principal'),
-      action('jeter', 'Jeter', enJeu && !v.doitPoser && r.selection.length === 1, 'principal'),
-      action('poser', moi.aTalle ? 'Poser' : 'Taller', enJeu && prets.length > 0, 'principal'),
+      action('jeter', 'Jeter', enJeu && !v.doitPoser && !ferme && r.selection.length === 1, 'principal'),
+      action('poser', moi.aTalle ? 'Poser' : peutPoser ? `Taller ${total}` : 'Taller', peutPoser, 'principal'),
       action('completer', 'Compléter', enJeu && moi.aTalle && r.selection.length > 0, 'principal'),
       action('grouper', r.choix ? 'Valider le groupe' : 'Grouper'),
       action('degrouper', 'Dégrouper', !!r.groupeDe(r.curseur)),

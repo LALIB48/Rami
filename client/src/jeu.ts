@@ -59,14 +59,28 @@ const rang = { pique: 0, coeur: 1, trefle: 2, carreau: 3 };
 const trierPar = (cle: (c: Carte) => number) =>
   jeu.rangement.trier((a, b) => cle(carteDe(a)!) - cle(carteDe(b)!));
 
-/** Taller avec tous les groupes valables. Après avoir tallé : poser le groupe sélectionné, sinon tous. */
+/**
+ * Ce que « Taller / poser » enverrait : ce qui est sélectionné, sinon tous les groupes valables.
+ * Une carte seule sélectionnée (celle qu'on vient de piocher) ne compte pas comme un choix.
+ * `erreur` : des cartes choisies ne forment rien.
+ */
+export function aPoser(): { ids: string[][]; combinaisons: Combinaison[]; choisi: boolean; erreur: boolean } {
+  const tous = combinaisons();
+  const { selection } = jeu.rangement;
+  const entiers = tous.filter((g) => g.ids.every((id) => selection.includes(id)));
+  const reste = selection.filter((id) => !entiers.some((g) => g.ids.includes(id)));
+  const seul = lireCombinaison(cartesDe(reste)); // des cartes choisies une à une, ou une partie d'un groupe
+  if (seul) entiers.push({ ids: seul.cartes.map((c) => c.id), c: seul });
+  const choisi = entiers.length > 0 || reste.length > 1;
+  const pris = choisi ? entiers : tous;
+  return { ids: pris.map((g) => g.ids), combinaisons: pris.map((g) => g.c), choisi, erreur: !seul && reste.length > 1 };
+}
+
 function poser(v: Vue): void {
-  let groupes = combinaisons().map((g) => g.ids);
+  const { ids: groupes, erreur } = aPoser();
+  if (erreur) return dire('Dans ta sélection, des cartes ne forment ni un tiercé ni un suivi.');
   if (!groupes.length) return dire('Groupe d’abord tes combinaisons.');
   if (!v.joueurs.find((j) => j.id === jeu.moi)?.aTalle) return coup({ type: 'taller', combinaisons: groupes });
-  const { selection } = jeu.rangement;
-  const tenu = groupes.find((g) => g.length === selection.length && g.every((id) => selection.includes(id)));
-  if (tenu) groupes = [tenu];
   // La carte ramassée doit partir en premier.
   const presse = (g: string[]) => Number(g.includes(v.carteDuTour ?? ''));
   groupes.sort((a, b) => presse(b) - presse(a));
@@ -104,16 +118,19 @@ export function completerTable(v: Vue, combinaison?: number): void {
 const DOUBLE = 320; // ms entre deux Espace pour faire un double appui
 let dernierEspace = { id: '', quand: 0 };
 
-function espace(): void {
+/** Un appui sélectionne la carte (ou son groupe) ; deux appuis rapides laissent en chercher d'autres. */
+function espace(groupe: boolean): void {
   const r = jeu.rangement;
   const quand = performance.now();
-  if (r.curseur && r.curseur === dernierEspace.id && quand - dernierEspace.quand < DOUBLE) {
-    r.poursuivre();
+  const id = `${groupe}${r.curseur}`;
+  if (r.curseur && id === dernierEspace.id && quand - dernierEspace.quand < DOUBLE) {
+    r.poursuivre(groupe);
     dernierEspace = { id: '', quand: 0 };
     return;
   }
-  dernierEspace = { id: r.curseur ?? '', quand };
-  r.selectionner();
+  dernierEspace = { id, quand };
+  if (groupe) r.selectionnerGroupe();
+  else r.selectionner();
 }
 
 export function agir(action: Action): void {
@@ -148,8 +165,8 @@ export function agir(action: Action): void {
   const numero = /^carte(\d+)$/.exec(action)?.[1];
   if (numero) rangement.aller(Number(numero) - 1);
   switch (action) {
-    case 'selectionner': espace(); break;
-    case 'selectionnerGroupe': rangement.selectionnerGroupe(); break;
+    case 'selectionner': espace(false); break;
+    case 'selectionnerGroupe': espace(true); break;
     case 'gauche': rangement.avancer(-1); break;
     case 'droite': rangement.avancer(1); break;
     case 'grouper':

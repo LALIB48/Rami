@@ -6,7 +6,7 @@ import { PIOCHER, enchainer, graine, ids, jeter, table, taller } from './outils.
 const B = '2k 4t 6p 8c 10k Dt Ap 3c 5k 7t 9p Vc Rk 2t';
 const C = '3p 5c 7k 9t Vp Rc 2p 4k 6t 8p 10c Dk At 3k';
 /** 14 cartes agencées pour moins de 71 points, avec un tiercé et un suivi libres. */
-const PETIT = ['2p 2c 2k', '3t 4t 5t', '3p 4p 5p', '6c 6k 6p', '7p 8p'];
+const PETIT = ['2p 2c 2k', '3t 4t 5t', '3p 4p 5p', '4c 4k 4p', '7p 8p'];
 
 const finirDUnCoup = (derniere: string, limite = 1000) => {
   let p = table([PETIT.join(' '), B.replace('6p', 'Vk'), C], `9p ${derniere}`.trim(), limite);
@@ -20,6 +20,7 @@ const finirDUnCoup = (derniere: string, limite = 1000) => {
 
 test("finir d'un coup sans les 71 points ; 100 points pour qui n'a pas tallé", () => {
   const p = finirDUnCoup('Rt');
+  assert.equal(p.manche.record, null); // moins de 71 : la barre n'a pas bougé
   assert.deepEqual(p.manche.resultat, { gagnant: 'A', double: false, points: { A: 0, B: 100, C: 100 } });
 });
 
