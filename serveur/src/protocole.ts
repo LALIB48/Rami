@@ -13,10 +13,15 @@ export type MessageClient =
   | { type: 'dams'; oui: boolean }
   /** L'hôte retire un joueur du salon et de la partie. */
   | { type: 'exclure'; id: string }
+  | { type: 'chat'; texte: string }
   /** Envoyé de temps en temps pour qu'un hébergeur gratuit ne s'endorme pas en pleine partie. */
   | { type: 'present' };
 
 export type Membre = { id: string; nom: string; connecte: boolean };
+
+/** `de` est l'id du joueur, `quand` une date en millisecondes. */
+export type MessageChat = { de: string; nom: string; texte: string; quand: number };
+export const CHAT_MAX = 300;
 
 export type MessageServeur =
   /** `jeton` est le secret qui permet au joueur de retrouver sa place. */
@@ -25,6 +30,8 @@ export type MessageServeur =
     /** Le vote en cours pour recommencer : ids de ceux qui ont dit oui, et de ceux qu'on attend. */
     vote: { oui: string[]; attendus: string[] } | null;
     /** Copie chiffrée du salon, à garder et à rendre en cas de redémarrage du serveur. */ sauvegarde: string }
+  /** `historique` : tout le fil, à l'arrivée. Sinon, seulement le nouveau message. */
+  | { type: 'chat'; messages: MessageChat[]; historique: boolean }
   /** Une nouvelle à afficher à toute la table. */
   | { type: 'info'; message: string }
   /** `fatal` : l'entrée dans le salon a échoué, il faut revenir à l'accueil. */
@@ -58,6 +65,7 @@ export function lireMessage(brut: string): MessageClient | null {
     case 'lancer': return typeof m.limite === 'number' ? m : null;
     case 'dams': return typeof m.oui === 'boolean' ? m : null;
     case 'exclure': return texte(m.id) ? m : null;
+    case 'chat': return typeof m.texte === 'string' && m.texte.length <= CHAT_MAX ? m : null;
     case 'coup': return coupValide(m.coup) ? m : null;
     case 'mancheSuivante': case 'present': return m;
     default: return null;

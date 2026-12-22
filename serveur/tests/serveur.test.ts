@@ -276,3 +276,24 @@ test("retirer un arrivant avant sa première manche, même s'il est déjà repar
     assert.deepEqual(salons.get(a!.code)!.partie!.manche, avant); // la manche en cours n'a pas bougé
   }
 });
+
+test('le chat : reçu par tous, relu en arrivant, gardé après un redémarrage, sans rafale', async () => {
+  const un = await redemarrer('secret');
+  const [a, b] = [await client(un.adresse), await client(un.adresse)];
+  a.dire({ type: 'creer', nom: 'Bill' });
+  const { code, id, jeton } = await a.attendre('bienvenue');
+  a.dire({ type: 'chat', texte: '  salut   les <b>gars</b> ' });
+  assert.equal((await a.attendre('chat', (m) => !m.historique)).messages[0]!.texte, 'salut les <b>gars</b>');
+  b.dire({ type: 'rejoindre', code, nom: 'Inès', jeton: null, sauvegarde: null });
+  const fil = await b.attendre('chat');
+  assert.deepEqual([fil.historique, fil.messages.length, fil.messages[0]!.de, fil.messages[0]!.nom], [true, 1, id, 'Bill']);
+  a.dire({ type: 'chat', texte: '   ' }); // vide : ignoré
+  a.dire({ type: 'chat', texte: 'x'.repeat(301) });
+  assert.match((await a.attendre('erreur')).message, /illisible/);
+  for (let i = 0; i < 8; i++) a.dire({ type: 'chat', texte: `spam ${i}` });
+  assert.match((await a.attendre('erreur')).message, /Doucement/);
+  const { sauvegarde } = await (async () => { b.ws.close(); return a.attendre('etat', (m) => m.membres.some((x) => !x.connecte)); })();
+  const c = await client((await redemarrer('secret')).adresse);
+  c.dire({ type: 'rejoindre', code, nom: 'Bill', jeton, sauvegarde });
+  assert.equal((await c.attendre('chat')).messages[0]!.texte, 'salut les <b>gars</b>');
+});

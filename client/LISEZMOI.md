@@ -9,4 +9,5 @@ Le navigateur reçoit directement les fichiers `.ts` : le serveur en retire les 
 - `table.ts` : la table de jeu. `ecrans.ts` : l'accueil, le salon et les panneaux.
 - `animations.ts` : les cartes qui volent. `style.css` : les couleurs et la disposition.
 - `affichage.ts` : aides pour dessiner les cartes et les boutons.
+- `chat.ts` : le chat et les bulles.
 - `connexion.ts` : le lien avec le serveur.

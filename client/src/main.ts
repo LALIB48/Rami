@@ -3,6 +3,7 @@
 import type { Vue } from '../../moteur/src/index.ts';
 import type { MessageClient, MessageServeur } from '../../serveur/src/protocole.ts';
 import { animer, photographier } from './animations.ts';
+import { actualiserChat, ouvrir, recevoirChat, viderChat } from './chat.ts';
 import { connecter, fermer, garderCopie, garderPlace, lireCopie, lirePlace } from './connexion.ts';
 import { accueil, panneau, salon } from './ecrans.ts';
 import { afficher, agir, dire, jeu } from './jeu.ts';
@@ -29,6 +30,8 @@ function recevoir(m: MessageServeur): void {
     jeu.moi = m.id;
     garderPlace({ code: m.code, nom: jeu.nom, jeton: m.jeton });
     history.replaceState(null, '', `?salon=${m.code}`);
+  } else if (m.type === 'chat') {
+    recevoirChat(m.messages, m.historique);
   } else if (m.type === 'info') {
     dire(m.message);
   } else if (m.type === 'erreur') {
@@ -50,6 +53,7 @@ function quitter(message = ''): void {
   garderPlace(null);
   jeu.etat = null;
   jeu.panneau = null;
+  viderChat();
   dessiner();
   dire(message);
 }
@@ -88,6 +92,7 @@ function dessiner(): void {
   const defilement = app.querySelector('.panneau')?.scrollTop ?? 0;
 
   document.body.classList.toggle('en-partie', !!vue);
+  actualiserChat();
   if (!e) app.replaceChildren(...accueil(entrer));
   else if (!vue) app.replaceChildren(...salon(e, () => quitter()));
   else {
@@ -121,7 +126,12 @@ addEventListener('keydown', (e) => {
   // Quelqu'un qui navigue avec Tab doit pouvoir activer un bouton normalement.
   if (cible.matches('button:focus-visible') && (e.code === 'Space' || e.code === 'Enter')) return;
   const action = jeu.raccourcis.actionTapee(e);
-  if (!action || !jeu.etat?.vue) return;
+  if (!action || !jeu.etat) return;
+  if (action === 'chat') { // aussi dans le salon, avant la partie
+    e.preventDefault();
+    return ouvrir();
+  }
+  if (!jeu.etat.vue) return;
   e.preventDefault();
   if (!e.repeat || action === 'gauche' || action === 'droite') agir(action);
 });

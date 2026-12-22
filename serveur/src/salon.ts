@@ -3,7 +3,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { ajouterJoueur, creerPartie, ErreurRegle, jouer, JOUEURS_MAX, mancheSuivante, retirerJoueur, vuePour, type Coup, type Partie } from '../../moteur/src/index.ts';
 import { finirTour, nouveauChrono, pointer, type Chrono } from './chrono.ts';
-import type { MessageServeur } from './protocole.ts';
+import type { MessageChat, MessageServeur } from './protocole.ts';
 import type { Coffre } from './sauvegarde.ts';
 
 /** Ce dont le salon a besoin pour parler à un joueur. */
@@ -13,8 +13,14 @@ type Membre = { id: string; nom: string; jeton: string; connexion: Connexion | n
 /** Ce qu'il faut garder d'un salon pour le reprendre plus tard. */
 type Copie = {
   code: string; version: number; numero: number; donne: number;
-  membres: Omit<Membre, 'connexion'>[]; partie: Partie | null; chrono?: Chrono;
+  membres: Omit<Membre, 'connexion'>[]; partie: Partie | null; chrono?: Chrono; chat?: MessageChat[];
 };
+
+/** Messages gardés pour ceux qui arrivent. */
+const FIL = 50;
+/** Au plus RAFALE messages par joueur sur FENETRE ms. */
+const RAFALE = 8;
+const FENETRE = 10_000;
 
 const hasard = () => randomInt(2 ** 32) / 2 ** 32;
 
@@ -32,6 +38,7 @@ export class Salon {
   #repris = false;
   #coffre: Coffre;
   #chrono = nouveauChrono(Date.now());
+  #chat: MessageChat[] = [];
   /** Ids de ceux qui ont voté oui pour recommencer ; null s'il n'y a pas de vote. */
   #vote: Set<string> | null = null;
 
@@ -60,6 +67,7 @@ export class Salon {
     const connexion = (id: string) => this.membres.find((m) => m.id === id)?.connexion ?? null;
     this.membres = copie.membres.map((m) => ({ ...m, connexion: connexion(m.id) }));
     this.partie = copie.partie;
+    this.#chat = copie.chat ?? [];
     this.#chrono = copie.chrono ?? nouveauChrono(Date.now());
     this.#numero = copie.numero;
     this.#donne = copie.donne;
@@ -71,7 +79,7 @@ export class Salon {
     const copie: Copie = {
       code: this.code, version: this.#version, numero: this.#numero, donne: this.#donne,
       membres: this.membres.map(({ id, nom, jeton }) => ({ id, nom, jeton })), partie: this.partie,
-      chrono: this.#chrono,
+      chrono: this.#chrono, chat: this.#chat,
     };
     return this.#coffre.fermer(copie);
   }
@@ -107,6 +115,7 @@ export class Salon {
     membre.connexion = connexion;
     this.videDepuis = null;
     connexion.envoyer({ type: 'bienvenue', code: this.code, id: membre.id, jeton: membre.jeton });
+    connexion.envoyer({ type: 'chat', messages: this.#chat, historique: true });
     if (!this.#asseoir(membre)) this.diffuser();
     return membre.id;
   }
@@ -182,6 +191,19 @@ export class Salon {
     this.#vote ??= new Set();
     this.#vote.add(id);
     if (!this.#depouiller()) this.diffuser();
+  }
+
+  ecrire(id: string, brut: string): void {
+    const membre = this.membres.find((m) => m.id === id);
+    const texte = brut.replace(/\s+/g, ' ').trim();
+    if (!membre || !texte) return;
+    const quand = Date.now();
+    if (this.#chat.filter((m) => m.de === id && quand - m.quand < FENETRE).length >= RAFALE) {
+      throw new ErreurRegle('Doucement sur le chat, attends quelques secondes.');
+    }
+    const message: MessageChat = { de: id, nom: membre.nom, texte, quand };
+    this.#chat = [...this.#chat, message].slice(-FIL);
+    for (const m of this.membres) m.connexion?.envoyer({ type: 'chat', messages: [message], historique: false });
   }
 
   /** Recommence si tous les connectés ont voté oui. Rend vrai si c'est le cas. */

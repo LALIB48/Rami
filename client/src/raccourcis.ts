@@ -13,7 +13,7 @@ const JEU = [
   ['grouper', 'Grouper'], ['degrouper', 'Dégrouper'], ['poser', 'Taller / poser'], ['completer', 'Compléter la table'], ['finir', 'Finir'],
   ['defaire', 'Défaire un rangement'],
   ['trierCouleur', 'Trier par couleur'], ['trierValeur', 'Trier par valeur'],
-  ['defausses', 'Voir les défausses'], ['temps', 'Temps de jeu'], ['dams', 'Dams : recommencer'], ['annuler', 'Annuler'], ['suite', 'Manche suivante'],
+  ['defausses', 'Voir les défausses'], ['temps', 'Temps de jeu'], ['dams', 'Dams : recommencer'], ['annuler', 'Annuler'], ['chat', 'Écrire dans le chat'], ['suite', 'Manche suivante'],
 ] as const;
 
 export type Action = (typeof JEU)[number][0] | `carte${number}`;
@@ -35,7 +35,7 @@ const DEFAUT: Record<string, Touche> = {
   piocher: t('KeyP', 'P'), jeter: t('KeyJ', 'J'), ramasser: t('KeyR', 'R'), rendre: t('KeyX', 'X'),
   grouper: t('KeyG', 'G'), degrouper: t('KeyD', 'D'), poser: t('KeyT', 'T'), completer: t('KeyC', 'C'), finir: t('KeyN', 'N'),
   defaire: t('Ctrl+z', 'Ctrl+Z'), trierCouleur: t('KeyF', 'F'), trierValeur: t('KeyV', 'V'),
-  defausses: t('KeyS', 'S'), temps: t('KeyH', 'H'), dams: t('KeyB', 'B'), annuler: t('Escape', 'Échap'), suite: t('Enter', 'Entrée'),
+  defausses: t('KeyS', 'S'), temps: t('KeyH', 'H'), dams: t('KeyB', 'B'), annuler: t('Escape', 'Échap'), chat: t('Enter', 'Entrée'), suite: t('KeyL', 'L'),
 };
 
 const CLE = 'rami-touches';
@@ -67,8 +67,10 @@ export class Raccourcis {
   #touches: Record<string, Touche>;
 
   constructor() {
-    let gardees = {};
+    let gardees: Record<string, Touche> = {};
     try { gardees = JSON.parse(localStorage.getItem(CLE) ?? '{}'); } catch { /* réglages illisibles : on repart de zéro */ }
+    // Entrée servait à la manche suivante avant l'arrivée du chat.
+    if (!gardees.chat && gardees.suite?.code === 'Enter') delete gardees.suite;
     this.#touches = { ...DEFAUT, ...gardees };
   }
 
