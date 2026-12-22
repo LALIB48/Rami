@@ -71,14 +71,15 @@ test('piocher en avance fonctionne à travers le réseau', async () => {
   js[0]!.dire({ type: 'lancer', limite: 1000 });
   await js[0]!.attendre('etat', (m) => !!m.vue);
   const ordre = salons.get(js[0]!.code)!.partie!.manche.places.map((p) => js.find((j) => j.id === p.id)!);
-  // Le donneur a déjà ses 15 cartes : le deuxième peut piocher, pas encore le troisième.
+  ordre[0]!.dire({ type: 'coup', coup: { type: 'jeter', carte: salons.get(js[0]!.code)!.partie!.manche.places[0]!.main[0]!.id } });
+  await ordre[2]!.attendre('etat', (m) => m.vue?.joueurs.some((j) => j.defausse.length > 0) ?? false);
   ordre[2]!.dire({ type: 'coup', coup: { type: 'piocher' } });
   assert.match((await ordre[2]!.attendre('erreur')).message, /précédent/);
   for (const j of ordre.slice(1)) {
     j.dire({ type: 'coup', coup: { type: 'piocher' } });
     await ordre[2]!.attendre('etat', (m) => !!m.vue?.joueurs.find((x) => x.id === j.id)!.carteEnTrop);
   }
-  assert.deepEqual(salons.get(js[0]!.code)!.partie!.manche.places.map((p) => p.main.length), [15, 15, 15]);
+  assert.deepEqual(salons.get(js[0]!.code)!.partie!.manche.places.map((p) => p.main.length), [14, 15, 15]);
 });
 
 test('on retrouve sa place et sa main après une coupure', async () => {
@@ -134,9 +135,11 @@ test('la partie reprend sur un serveur redémarré, avec la copie la plus récen
   const vieille = (await a.attendre('etat', (m) => !!m.vue)).sauvegarde;
   await b.attendre('etat', (m) => !!m.vue);
 
-  // Le deuxième joueur pioche : sa copie est plus récente que `vieille`
-  const donneur = un.salons.get(ba.code)!.partie!.donneur;
-  const [autre, badge] = donneur === ba.id ? [b, bb] : [a, ba];
+  // Le donneur jette, puis l'autre pioche : sa copie est plus récente que `vieille`
+  const { donneur, manche } = un.salons.get(ba.code)!.partie!;
+  const [autre, badge, premier] = donneur === ba.id ? [b, bb, a] : [a, ba, b];
+  premier.dire({ type: 'coup', coup: { type: 'jeter', carte: manche.places[0]!.main[0]!.id } });
+  await autre.attendre('etat', (m) => !!m.vue?.peutPiocher);
   autre.dire({ type: 'coup', coup: { type: 'piocher' } });
   const etat = await autre.attendre('etat', (m) => m.vue?.main.length === 15);
   const main = etat.vue!.main;
@@ -173,4 +176,40 @@ test('une copie falsifiée ou faite avec une autre clé est refusée', async () 
     c.dire({ type: 'rejoindre', code, nom: 'Bill', jeton: null, sauvegarde: copie });
     assert.match((await c.attendre('erreur')).message, /existe pas/);
   }
+});
+
+test('on rejoint une partie en cours, assis pour la prochaine manche', async () => {
+  const [a] = await salonDe('A', 'B');
+  a!.dire({ type: 'lancer', limite: 1000 });
+  await a!.attendre('etat', (m) => !!m.vue);
+  const salon = salons.get(a!.code)!;
+  salon.partie!.joueurs[1]!.score = 240;
+  const c = await client();
+  c.dire({ type: 'rejoindre', code: a!.code, nom: 'C', jeton: null, sauvegarde: null });
+  const { id } = await c.attendre('bienvenue');
+  const vue = (await c.attendre('etat')).vue!;
+  assert.deepEqual([vue.main.length, vue.joueurs.at(-1)!.id, vue.joueurs.at(-1)!.score], [0, id, 240]);
+  assert.match((await a!.attendre('info')).message, /C arrive avec 240 points/);
+});
+
+test('Dams : tous les connectés doivent voter oui, un non annule', async () => {
+  const [a, b, c] = await salonDe('A', 'B', 'C');
+  a!.dire({ type: 'lancer', limite: 700 });
+  const { donne } = await a!.attendre('etat', (m) => !!m.vue);
+  a!.dire({ type: 'lancer', limite: 700 }); // l'hôte seul ne peut plus tout recommencer
+  assert.match((await a!.attendre('erreur')).message, /vote/);
+  b!.dire({ type: 'dams', oui: true });
+  assert.deepEqual((await a!.attendre('etat', (m) => !!m.vote)).vote, { oui: [b!.id], attendus: [a!.id, c!.id] });
+  c!.dire({ type: 'dams', oui: false });
+  assert.match((await a!.attendre('info')).message, /C a voté non/);
+  // Nouveau vote ; C s'en va, on n'attend plus que A et B
+  salons.get(a!.code)!.partie!.joueurs[0]!.score = 99;
+  b!.dire({ type: 'dams', oui: true });
+  a!.dire({ type: 'dams', oui: true });
+  await a!.attendre('etat', (m) => m.vote?.oui.length === 2);
+  c!.ws.close();
+  const neuf = await a!.attendre('etat', (m) => m.donne === donne + 1);
+  assert.equal(neuf.vote, null);
+  assert.deepEqual(neuf.vue!.joueurs.map((j) => j.score), [0, 0]);
+  assert.equal(neuf.vue!.limite, 700);
 });

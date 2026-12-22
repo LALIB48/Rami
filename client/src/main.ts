@@ -29,6 +29,8 @@ function recevoir(m: MessageServeur): void {
     jeu.moi = m.id;
     garderPlace({ code: m.code, nom: jeu.nom, jeton: m.jeton });
     history.replaceState(null, '', `?salon=${m.code}`);
+  } else if (m.type === 'info') {
+    dire(m.message);
   } else if (m.type === 'erreur') {
     dire(m.message);
     if (m.fatal) quitter(m.message);

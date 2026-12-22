@@ -47,6 +47,11 @@ export function afficher(texte: string): void {
 const coup = (c: Coup) => envoyer({ type: 'coup', coup: c });
 export const lancer = () => envoyer({ type: 'lancer', limite: Number(jeu.limite) });
 
+/** Propose de recommencer la partie, ou vote oui si un vote est ouvert. */
+export function dams(oui = true): void {
+  if (!jeu.etat?.vue?.vainqueur) envoyer({ type: 'dams', oui });
+}
+
 export const carteDe = (id: string) => jeu.etat?.vue?.main.find((c) => c.id === id);
 export const cartesDe = (ids: readonly string[]) => ids.map(carteDe).filter((c): c is Carte => !!c);
 
@@ -145,6 +150,7 @@ export function agir(action: Action): void {
     jeu.panneau = 'defausses';
     return jeu.dessiner();
   }
+  if (action === 'dams') return dams();
   if (v.resultat) {
     if (action === 'suite' && !v.vainqueur) envoyer({ type: 'mancheSuivante' });
     return;

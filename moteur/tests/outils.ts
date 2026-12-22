@@ -43,7 +43,7 @@ export function table(mains: string[], pioche = '', limite = 1000): Partie {
   const dessus = prendre(paquet, pioche);
   partie.manche.places.forEach((p, i) => { p.main = choisies[i]!; });
   Object.assign(partie.manche.places[0]!, { prises: 0, carteDuTour: null });
-  partie.manche.prochain = 0;
+  Object.assign(partie.manche, { prochain: 0, attendDonneur: false });
   partie.manche.pioche = [...paquet, ...dessus.reverse()];
   return partie;
 }

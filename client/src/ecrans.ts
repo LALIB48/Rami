@@ -56,7 +56,7 @@ export function salon(e: Etat, quitter: () => void): Node[] {
 export function panneau(e: Etat, v: Vue, quitter: () => void): Node | null {
   if (!jeu.panneau) return null;
   const fermer = () => { jeu.panneau = null; jeu.aChanger = null; jeu.dessiner(); };
-  const contenu = { raccourcis: touches, salon: () => reglagesSalon(e, v, quitter), defausses: () => defausses(v) }[jeu.panneau]();
+  const contenu = { raccourcis: touches, salon: () => reglagesSalon(e, quitter), defausses: () => defausses(v) }[jeu.panneau]();
   const fond = el('div', { className: 'voile' },
     el('section', { className: `panneau ${jeu.panneau}` }, ...contenu, bouton('Fermer', fermer, true, 'principal', jeu.raccourcis.nom('annuler'))));
   fond.onclick = (ev) => { if (ev.target === fond) fermer(); };
@@ -80,15 +80,11 @@ function touches(): Node[] {
   ];
 }
 
-function reglagesSalon(e: Etat, v: Vue, quitter: () => void): Node[] {
+function reglagesSalon(e: Etat, quitter: () => void): Node[] {
   return [
     el('h2', {}, `Salon ${e.code}`),
     invitation(),
-    ...(e.hote === jeu.moi && !v.vainqueur ? [el('div', { className: 'ligne' }, champLimite(), bouton('Tout recommencer', () => {
-      if (!confirm('Abandonner la partie en cours et en lancer une nouvelle ?')) return;
-      jeu.panneau = null;
-      lancer();
-    }))] : []),
+    el('p', {}, 'On peut arriver en cours de partie : on joue dès la manche suivante, avec le score de celui qui a le plus de points.'),
     bouton('Quitter la partie', quitter),
   ];
 }

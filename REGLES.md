@@ -14,7 +14,8 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 
 - 2 à 6 joueurs, 108 cartes : deux jeux de 52 et quatre jokers.
 - 14 cartes chacun, sauf le donneur qui en a 15. Il est tiré au sort, puis change à chaque manche.
-- Le donneur commence : il ne pioche pas et jette une carte de sa main.
+- On joue dans le sens trigonométrique : le joueur suivant est à droite.
+- Le donneur commence : il ne pioche pas et jette une carte de sa main. Personne ne peut piocher avant.
 - Au premier tour de table, chacun peut à son tour ramasser cette carte, tant que personne ne l'a prise. Elle compte comme une carte piochée : on peut la garder en main, et elle ne rend pas une combinaison moins libre.
 
 ## Déroulement d'un tour
@@ -67,6 +68,12 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 
 - La limite de points se choisit entre 51 et 2 147 483 647.
 - Un joueur qui atteint la limite est éliminé. Les autres continuent jusqu'à ce qu'il n'en reste qu'un.
+
+## Arriver en cours de partie et recommencer
+
+- On peut rejoindre à tout moment, dans la limite de 6 joueurs. On joue à partir de la manche suivante.
+- On prend alors le score du joueur encore en jeu qui a le plus de points.
+- **Dams** : n'importe qui peut proposer de recommencer la partie à zéro. Il faut que tous les joueurs connectés votent oui. Un seul non annule le vote.
 
 ## Précisions
 

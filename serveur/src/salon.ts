@@ -1,7 +1,7 @@
 // Un salon : ses membres, et la partie qu'ils jouent. Aucun réseau ici, ce qui le rend testable.
 
 import { randomInt, randomUUID } from 'node:crypto';
-import { creerPartie, ErreurRegle, jouer, JOUEURS_MAX, mancheSuivante, vuePour, type Coup, type Partie } from '../../moteur/src/index.ts';
+import { ajouterJoueur, creerPartie, ErreurRegle, jouer, JOUEURS_MAX, mancheSuivante, vuePour, type Coup, type Partie } from '../../moteur/src/index.ts';
 import type { MessageServeur } from './protocole.ts';
 import type { Coffre } from './sauvegarde.ts';
 
@@ -30,6 +30,8 @@ export class Salon {
   /** Vrai si le salon vient d'une copie et que personne n'a rejoué depuis. */
   #repris = false;
   #coffre: Coffre;
+  /** Ids de ceux qui ont voté oui pour recommencer ; null s'il n'y a pas de vote. */
+  #vote: Set<string> | null = null;
 
   constructor(code: string, coffre: Coffre) {
     this.code = code;
@@ -101,8 +103,21 @@ export class Salon {
     membre.connexion = connexion;
     this.videDepuis = null;
     connexion.envoyer({ type: 'bienvenue', code: this.code, id: membre.id, jeton: membre.jeton });
-    this.diffuser();
+    if (!this.#asseoir(membre)) this.diffuser();
     return membre.id;
+  }
+
+  /** Fait entrer dans la partie en cours un membre qui n'y est pas encore. Rend vrai si c'est fait. */
+  #asseoir({ id, nom }: Membre): boolean {
+    if (!this.partie || this.partie.vainqueur || this.partie.joueurs.some((j) => j.id === id)) return false;
+    this.partie = ajouterJoueur(this.partie, { id, nom });
+    this.#avancer();
+    this.#annoncer(`${nom} arrive avec ${this.partie.joueurs.at(-1)!.score} points et jouera à la prochaine manche.`);
+    return true;
+  }
+
+  #annoncer(message: string): void {
+    for (const m of this.membres) m.connexion?.envoyer({ type: 'info', message });
   }
 
   sortir(id: string, connexion: Connexion): void {
@@ -110,17 +125,49 @@ export class Salon {
     if (membre?.connexion !== connexion) return; // déjà remplacée par une plus récente
     membre.connexion = null;
     if (!this.hote) this.videDepuis = Date.now();
+    this.#depouiller(); // son vote n'est plus attendu
     this.diffuser();
   }
 
-  /** Lance une partie avec les membres connectés. En cours de jeu, cela recommence tout. */
   lancer(id: string, limite: number): void {
     if (id !== this.hote) throw new ErreurRegle("Seul l'hôte peut lancer la partie.");
+    if (this.partie && !this.partie.vainqueur) throw new ErreurRegle('Partie en cours : il faut un vote pour recommencer.');
+    this.#commencer(limite);
+  }
+
+  /** Lance une partie avec les membres connectés. */
+  #commencer(limite: number): void {
     const presents = this.membres.filter((m) => m.connexion);
     this.partie = creerPartie(presents, limite, hasard);
     this.membres = presents;
+    this.#vote = null;
     this.#donne++;
     this.#avancer();
+  }
+
+  /** « Dams » : le premier oui ouvre le vote, un non l'annule, et le dernier oui recommence la partie. */
+  dams(id: string, oui: boolean): void {
+    if (!this.partie || this.partie.vainqueur) throw new ErreurRegle("Il n'y a pas de partie à recommencer.");
+    const nom = this.membres.find((m) => m.id === id)!.nom;
+    if (!oui) {
+      if (!this.#vote) return;
+      this.#vote = null;
+      this.diffuser();
+      return this.#annoncer(`${nom} a voté non : la partie continue.`);
+    }
+    if (this.membres.filter((m) => m.connexion).length < 2) throw new ErreurRegle('Il faut être au moins deux pour recommencer.');
+    this.#vote ??= new Set();
+    this.#vote.add(id);
+    if (!this.#depouiller()) this.diffuser();
+  }
+
+  /** Recommence si tous les connectés ont voté oui. Rend vrai si c'est le cas. */
+  #depouiller(): boolean {
+    const presents = this.membres.filter((m) => m.connexion);
+    if (!this.partie || !this.#vote || presents.length < 2 || !presents.every((m) => this.#vote!.has(m.id))) return false;
+    this.#commencer(this.partie.limite);
+    this.#annoncer('Tout le monde a voté oui : on recommence à zéro.');
+    return true;
   }
 
   coup(id: string, coup: Coup): void {
@@ -140,9 +187,13 @@ export class Salon {
   diffuser(): void {
     const membres = this.membres.map((m) => ({ id: m.id, nom: m.nom, connecte: !!m.connexion }));
     const sauvegarde = this.#copier();
+    const presents = this.membres.filter((m) => m.connexion).map((m) => m.id);
+    const vote = this.#vote && {
+      oui: presents.filter((id) => this.#vote!.has(id)), attendus: presents.filter((id) => !this.#vote!.has(id)),
+    };
     for (const m of this.membres) {
       m.connexion?.envoyer({
-        type: 'etat', code: this.code, donne: this.#donne, hote: this.hote, membres, sauvegarde,
+        type: 'etat', code: this.code, donne: this.#donne, hote: this.hote, membres, sauvegarde, vote,
         vue: this.partie && vuePour(this.partie, m.id),
       });
     }

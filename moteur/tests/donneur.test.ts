@@ -46,10 +46,14 @@ test('au deuxième tour, la carte du donneur est perdue et la règle normale rep
   assert.equal(p.manche.carteDonneur, null);
 });
 
-test('le donneur peut jeter après que les autres ont pioché', () => {
-  let p = enchainer(distribuee(), ['B', PIOCHER], ['C', PIOCHER]);
-  p = enchainer(p, jeterUne(p, 'A'));
-  assert.equal(vuePour(p, 'D').peutRamasser, true);
+test('personne ne pioche avant que le donneur ait jeté sa première carte', () => {
+  const p = distribuee();
+  assert.equal(vuePour(p, 'B').peutPiocher, false);
+  assert.equal(vuePour(p, 'B').prochain, 'A'); // c'est lui qu'on attend
+  refuse(p, ['B', PIOCHER], /donneur/);
+  const q = enchainer(p, jeterUne(p, 'A'));
+  assert.equal(vuePour(q, 'B').prochain, 'B');
+  enchainer(q, ['B', PIOCHER], ['C', PIOCHER], ['D', PIOCHER]);
 });
 
 test('la carte du donneur, une fois prise, ne l’est plus par personne et reste libre', () => {

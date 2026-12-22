@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { creerPartie, jouer, mancheSuivante, vuePour, LIMITE_MAX, type Coup, type Partie } from '../src/index.ts';
+import { ajouterJoueur, creerPartie, jouer, mancheSuivante, vuePour, LIMITE_MAX, type Coup, type Partie } from '../src/index.ts';
 import { PIOCHER, enchainer, graine, ids, jeter, table, taller } from './outils.ts';
 
 const B = '2k 4t 6p 8c 10k Dt Ap 3c 5k 7t 9p Vc Rk 2t';
@@ -104,4 +104,34 @@ test('300 parties au hasard : jamais de carte perdue, dupliquée, ni de blocage'
       assert.equal(new Set(toutes.map((c) => c.id)).size, 108);
     }
   }
+});
+
+test('un arrivant prend le plus haut score et joue à la manche suivante', () => {
+  let p = finirDUnCoup('Rt'); // A : 0, B et C : 100
+  p.joueurs[1]!.score = 300;
+  p = ajouterJoueur(p, { id: 'N', nom: 'N' });
+  assert.deepEqual(p.joueurs[3], { id: 'N', nom: 'N', score: 300, elimine: false, attend: true });
+  assert.equal(vuePour(p, 'N').main.length, 0);
+  p.joueurs[2]!.score = 400; // le plus haut score a monté pendant qu'il attendait
+  p = mancheSuivante(p, graine(2));
+  assert.deepEqual(p.manche.places.map((x) => x.id), ['B', 'C', 'N', 'A']);
+  assert.equal(p.joueurs[3]!.score, 400);
+  assert.equal(p.joueurs[3]!.attend, false);
+});
+
+test("un éliminé ne fixe pas le score d'un arrivant, et un arrivant évite la fin de partie", () => {
+  let p = finirDUnCoup('Rt', 100); // B et C éliminés, A gagne
+  assert.equal(p.vainqueur, 'A');
+  assert.throws(() => ajouterJoueur(p, { id: 'N', nom: 'N' }), /finie/);
+  let q = table([PETIT.join(' '), B], '9p Rt', 100);
+  q = ajouterJoueur(q, { id: 'N', nom: 'N' });
+  q = enchainer(q, ['A', PIOCHER]);
+  q.manche.places[0]!.main.push(q.manche.pioche.pop()!);
+  q = enchainer(q, taller(q, 'A', ...PETIT.slice(0, 4), '7p 8p 9p'));
+  q = enchainer(q, jeter(q, 'A', 'Rt'));
+  assert.equal(q.joueurs[1]!.elimine, true);
+  assert.equal(q.vainqueur, null); // N attend : la partie continue avec A et N
+  q = mancheSuivante(q, graine(2));
+  assert.deepEqual(q.manche.places.map((x) => x.id), ['N', 'A']);
+  assert.equal(q.joueurs[2]!.score, 0);
 });

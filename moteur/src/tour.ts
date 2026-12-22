@@ -32,7 +32,7 @@ const suivant = (m: Manche, i: number) => (i + 1) % m.places.length;
 
 /** Vrai si le joueur peut prendre une carte maintenant. */
 export function peutPrendre(m: Manche, place: Place): boolean {
-  return !m.resultat && m.places[m.prochain] === place && place.carteDuTour === null;
+  return !m.resultat && !m.attendDonneur && m.places[m.prochain] === place && place.carteDuTour === null;
 }
 
 /**
@@ -91,6 +91,7 @@ export function jouer(avant: Partie, joueur: string, coup: Coup, hasard: Hasard)
 
 function exigerPrise(m: Manche, place: Place): void {
   exiger(place.carteDuTour === null, "Jette d'abord ta carte.");
+  exiger(!m.attendDonneur, "Le donneur n'a pas encore jeté sa première carte.");
   exiger(peutPrendre(m, place), "Le joueur précédent n'a pas encore pris sa carte.");
 }
 
@@ -251,6 +252,7 @@ function jeter(partie: Partie, place: Place, position: number, id: string): void
   // La toute première carte du donneur est proposée à chacun, à son premier tour.
   if (position === 0 && place.prises === 1) {
     m.carteDonneur = carte.id;
+    m.attendDonneur = false;
     return;
   }
   // Le joueur suivant ne peut ramasser que s'il attend sa carte à cet instant précis.

@@ -6,7 +6,7 @@ import type { Partie, Resultat } from './partie.ts';
 import { carteOfferte, pasEncoreJete, peutPrendre, peutRamasser } from './tour.ts';
 
 export type VueJoueur = {
-  id: string; nom: string; score: number; elimine: boolean;
+  id: string; nom: string; score: number; elimine: boolean; attend?: boolean;
   nbCartes: number; aTalle: boolean;
   /** Le joueur a pris une carte et ne l'a pas encore jetée. */
   carteEnTrop: boolean;
@@ -27,7 +27,7 @@ export type Vue = {
   donneur: string;
   /** La carte que le prochain joueur peut ramasser, visible de tous. */
   offre: Carte | null;
-  /** Id du joueur dont on attend qu'il prenne la prochaine carte. */
+  /** Id du joueur que tout le monde attend : pour prendre la prochaine carte, ou pour lancer la manche. */
   prochain: string;
   nbPioche: number;
   table: Combinaison[];
@@ -58,7 +58,7 @@ export function vuePour(partie: Partie, joueur: string): Vue {
     avantMoi: moi && moi.carteDuTour !== null ? pasEncoreJete(m, moi).map((p) => p.id) : [],
     donneur: partie.donneur,
     offre: m.places.flatMap((p) => p.defausse).find((c) => c.id === offerte) ?? null,
-    prochain: m.places[m.prochain]!.id,
+    prochain: m.places[m.attendDonneur ? 0 : m.prochain]!.id,
     nbPioche: m.pioche.length,
     table: m.table,
     record: m.record,

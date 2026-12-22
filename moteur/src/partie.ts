@@ -9,7 +9,11 @@ export const LIMITE_MAX = 2_147_483_647;
 export const JOUEURS_MAX = 6;
 export const CARTES_EN_MAIN = 14;
 
-export type Joueur = { id: string; nom: string; score: number; elimine: boolean };
+export type Joueur = {
+  id: string; nom: string; score: number; elimine: boolean;
+  /** Arrivé en cours de partie : il jouera à partir de la prochaine manche. */
+  attend?: boolean;
+};
 
 /** Ce qui concerne un joueur pendant une manche. */
 export type Place = {
@@ -42,6 +46,8 @@ export type Manche = {
   /** Id de la dernière carte jetée, tous joueurs confondus. */
   derniereJetee: string | null;
   table: Combinaison[];
+  /** Vrai tant que le donneur n'a pas jeté sa première carte : personne ne peut piocher avant. */
+  attendDonneur: boolean;
   /** Position du seul joueur qui puisse prendre la prochaine carte. */
   prochain: number;
   /** Carte de la défausse que le joueur `prochain` a le droit de ramasser. */
@@ -75,7 +81,7 @@ function distribuer(ids: readonly string[], hasard: Hasard): Manche {
   donneur.carteDuTour = quinzieme.id;
   donneur.prises = 1;
   return {
-    places, pioche: paquet, derniereJetee: null, table: [], prochain: 1,
+    places, pioche: paquet, derniereJetee: null, table: [], prochain: 1, attendDonneur: true,
     offre: null, carteDonneur: null, record: null, resultat: null,
   };
 }
@@ -99,12 +105,29 @@ export function creerPartie(joueurs: readonly { id: string; nom: string }[], lim
   };
 }
 
+/** Le plus haut score parmi ceux qui sont encore en jeu : c'est ce que reçoit un nouvel arrivant. */
+const pireScore = (joueurs: readonly Joueur[]) =>
+  Math.max(...joueurs.filter((j) => !j.elimine && !j.attend).map((j) => j.score));
+
+/** Quelqu'un arrive en cours de partie. Il s'assoit en dernier et attend la prochaine manche. */
+export function ajouterJoueur(partie: Partie, nouveau: { id: string; nom: string }): Partie {
+  if (partie.vainqueur) throw new ErreurRegle('La partie est finie.');
+  if (partie.joueurs.some((j) => j.id === nouveau.id)) throw new ErreurRegle('Ce joueur est déjà là.');
+  if (partie.joueurs.length >= JOUEURS_MAX) throw new ErreurRegle('La table est complète.');
+  const suite = structuredClone(partie);
+  suite.joueurs.push({ id: nouveau.id, nom: nouveau.nom, score: pireScore(partie.joueurs), elimine: false, attend: true });
+  return suite;
+}
+
 /** Lance la manche suivante : le joueur encore en jeu après le donneur précédent distribue. */
 export function mancheSuivante(partie: Partie, hasard: Hasard): Partie {
   if (!partie.manche.resultat) throw new ErreurRegle("La manche n'est pas finie.");
   if (partie.vainqueur) throw new ErreurRegle('La partie est finie.');
-  const ids = partie.joueurs.map((j) => j.id);
+  // Les nouveaux entrent en jeu. La manche qu'ils ont attendue a pu faire monter le plus haut score.
+  const pire = pireScore(partie.joueurs);
+  const joueurs = partie.joueurs.map((j) => (j.attend ? { ...j, score: pire, attend: false } : { ...j }));
+  const ids = joueurs.map((j) => j.id);
   const ordre = aPartirDe(ids, (ids.indexOf(partie.donneur) + 1) % ids.length)
-    .filter((id) => !partie.joueurs.find((j) => j.id === id)!.elimine);
-  return { ...structuredClone(partie), donneur: ordre[0]!, manche: distribuer(ordre, hasard) };
+    .filter((id) => !joueurs.find((j) => j.id === id)!.elimine);
+  return { ...structuredClone(partie), joueurs, donneur: ordre[0]!, manche: distribuer(ordre, hasard) };
 }

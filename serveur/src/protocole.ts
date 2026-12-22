@@ -8,6 +8,8 @@ export type MessageClient =
   | { type: 'lancer'; limite: number }
   | { type: 'coup'; coup: Coup }
   | { type: 'mancheSuivante' }
+  /** « Dams » : propose de recommencer la partie, ou vote. */
+  | { type: 'dams'; oui: boolean }
   /** Envoyé de temps en temps pour qu'un hébergeur gratuit ne s'endorme pas en pleine partie. */
   | { type: 'present' };
 
@@ -17,7 +19,11 @@ export type MessageServeur =
   /** `jeton` est le secret qui permet au joueur de retrouver sa place. */
   | { type: 'bienvenue'; code: string; id: string; jeton: string }
   | { type: 'etat'; code: string; /** Change à chaque distribution. */ donne: number; hote: string | null; membres: Membre[]; vue: Vue | null;
+    /** Le vote en cours pour recommencer : ids de ceux qui ont dit oui, et de ceux qu'on attend. */
+    vote: { oui: string[]; attendus: string[] } | null;
     /** Copie chiffrée du salon, à garder et à rendre en cas de redémarrage du serveur. */ sauvegarde: string }
+  /** Une nouvelle à afficher à toute la table. */
+  | { type: 'info'; message: string }
   /** `fatal` : l'entrée dans le salon a échoué, il faut revenir à l'accueil. */
   | { type: 'erreur'; message: string; fatal: boolean };
 
@@ -46,6 +52,7 @@ export function lireMessage(brut: string): MessageClient | null {
     case 'rejoindre': return texte(m.code) && texte(m.nom) && (m.jeton === null || texte(m.jeton))
       && (m.sauvegarde === null || (typeof m.sauvegarde === 'string' && m.sauvegarde.length <= 50_000)) ? m : null;
     case 'lancer': return typeof m.limite === 'number' ? m : null;
+    case 'dams': return typeof m.oui === 'boolean' ? m : null;
     case 'coup': return coupValide(m.coup) ? m : null;
     case 'mancheSuivante': case 'present': return m;
     default: return null;

@@ -2,10 +2,10 @@
 
 import { estLibre, lireCombinaison, points, type Vue, type VueJoueur } from '../../moteur/src/index.ts';
 import { bouton, carte, desordre, dos, el } from './affichage.ts';
-import { agir, aPoser, carteDe, cartesDe, completerTable, dire, jeu, lancer, type Etat, type Panneau } from './jeu.ts';
+import { agir, aPoser, carteDe, cartesDe, completerTable, dams, dire, jeu, lancer, type Etat, type Panneau } from './jeu.ts';
 import { NB_CARTES, type Action } from './raccourcis.ts';
 
-/** Où s'assoient les autres, dans le sens du jeu : de ma gauche à ma droite. Le nombre est en % de la largeur. */
+/** Où s'assoient les autres, de gauche à droite. Le nombre est en % de la largeur. */
 const PLACES: Record<number, ('gauche' | 'droite' | number)[]> = {
   1: [50], 2: [30, 70], 3: ['gauche', 50, 'droite'], 4: ['gauche', 33, 67, 'droite'],
   5: ['gauche', 26, 50, 74, 'droite'], 6: ['gauche', 20, 40, 60, 80, 'droite'],
@@ -19,20 +19,34 @@ const action = (a: Action, texte: string, actif = true, classe = '') =>
 export function table(e: Etat, v: Vue): Node[] {
   const i = v.joueurs.findIndex((j) => j.id === jeu.moi);
   const moi = v.joueurs[i];
-  const autres = [...v.joueurs.slice(i + 1), ...v.joueurs.slice(0, Math.max(i, 0))];
+  // Sens trigonométrique : le joueur suivant est à ma droite, le précédent à ma gauche.
+  const autres = [...v.joueurs.slice(i + 1), ...v.joueurs.slice(0, Math.max(i, 0))].reverse();
   const places = PLACES[autres.length]!;
   const ouvrir = (p: Panneau) => () => { jeu.panneau = p; jeu.dessiner(); };
   return [
-    el('nav', {}, bouton('Défausses', ouvrir('defausses'), true, '', jeu.raccourcis.nom('defausses')),
+    el('nav', {}, !v.vainqueur && bouton('Dams', () => agir('dams'), !e.vote, '', jeu.raccourcis.nom('dams')),
+      bouton('Défausses', ouvrir('defausses'), true, '', jeu.raccourcis.nom('defausses')),
       bouton('Raccourcis', ouvrir('raccourcis')), bouton('Salon', ouvrir('salon'))),
+    e.vote && scrutin(e, e.vote),
     el('div', { className: `tapis ${places.includes('gauche') ? 'cotes' : ''}` },
       el('div', { className: 'sieges' }, ...autres.map((j, k) => siege(e, v, j, places[k]!))),
       centre(v),
       moi && tas(v, moi)),
     el('div', { className: 'devant' },
       moi && plaque(e, v, moi),
-      v.resultat ? resultat(e, v) : moi && v.main.length ? maMain(v, moi) : el('p', { className: 'statut' }, moi?.elimine ? 'Tu es éliminé : tu regardes la suite.' : 'Tu regardes la partie.')),
-  ];
+      v.resultat ? resultat(e, v) : moi && v.main.length ? maMain(v, moi) : el('p', { className: 'statut' }, moi?.elimine ? 'Tu es éliminé : tu regardes la suite.'
+          : moi?.attend ? `Bienvenue ! Tu joues dès la prochaine manche, avec le plus haut score de la table (${moi.score} pour l’instant).` : 'Tu regardes la partie.')),
+  ].filter((x): x is HTMLElement => !!x);
+}
+
+/** Le vote « Dams » pour recommencer la partie. */
+function scrutin(e: Etat, vote: NonNullable<Etat['vote']>): HTMLElement {
+  const noms = (ids: string[]) => ids.map((id) => e.membres.find((m) => m.id === id)?.nom).join(', ');
+  return el('div', { className: 'scrutin', role: 'alertdialog' },
+    el('strong', {}, 'Dams ! On recommence la partie à zéro ?'),
+    el('span', {}, `Oui : ${noms(vote.oui)}. On attend ${noms(vote.attendus)}.`),
+    vote.attendus.includes(jeu.moi) && bouton('Oui', () => dams(), true, 'principal', jeu.raccourcis.nom('dams')),
+    bouton(vote.attendus.includes(jeu.moi) ? 'Non' : 'Annuler', () => dams(false)));
 }
 
 // --- Les joueurs ---
@@ -40,7 +54,7 @@ export function table(e: Etat, v: Vue): Node[] {
 function plaque(e: Etat, v: Vue, j: VueJoueur): HTMLElement {
   const connecte = !!e.membres.find((m) => m.id === j.id)?.connecte;
   const attendu = !v.resultat && v.prochain === j.id;
-  const etat = j.elimine ? 'éliminé' : !connecte ? 'déconnecté' : v.resultat ? ''
+  const etat = j.elimine ? 'éliminé' : j.attend ? 'prochaine manche' : !connecte ? 'déconnecté' : v.resultat ? ''
     : j.carteEnTrop ? 'doit jeter' : attendu ? 'doit piocher' : '';
   const p = el('div', { className: `plaque ${attendu ? 'attendu' : ''} ${j.elimine || !connecte ? 'absent' : ''}` },
     el('strong', {}, j.id === jeu.moi ? `${j.nom} (toi)` : j.nom, 
@@ -124,6 +138,9 @@ function statut(v: Vue): string {
     return v.prochain === jeu.moi ? 'Tout le monde t’attend : jette une carte.' : 'Pose tes combinaisons si tu peux, puis jette une carte.';
   }
   const attendu = v.joueurs.find((j) => j.id === v.prochain);
+  if (v.prochain === v.donneur && attendu?.carteEnTrop && v.joueurs.every((j) => !j.defausse.length)) {
+    return `On attend que ${attendu.nom} jette la première carte.`;
+  }
   if (v.peutPiocher) return v.peutRamasser ? 'À toi : pioche, ou ramasse la carte qui brille.' : 'À toi de piocher.';
   return attendu?.carteEnTrop ? `On attend que ${attendu.nom} joue et jette sa carte.` : `On attend que ${attendu?.nom} pioche.`;
 }
