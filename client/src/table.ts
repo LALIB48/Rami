@@ -112,11 +112,11 @@ function centre(v: Vue): HTMLElement {
   const posees = v.table.map((c, i) => {
     const b = el('button', { type: 'button', className: `combi ${visee?.combinaison === i ? 'visee' : ''}` },
       el('span', {}, ...c.cartes.map((x) => carte(x))), visee?.combinaison === i && el('small', {}, visee.cote));
-    b.onclick = () => {
-      if (visee?.combinaison === i) return agir('selectionner');
+    b.onclick = (ev) => { // un joker se pose à gauche ou à droite selon le côté cliqué
+      const cadre = b.getBoundingClientRect();
       dire('');
       jeu.cibles = null;
-      completerTable(v, i);
+      completerTable(v, { combinaison: i, aGauche: ev.clientX < cadre.left + cadre.width / 2 });
       jeu.dessiner();
     };
     return b;

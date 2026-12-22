@@ -30,10 +30,10 @@ function placer(cartes: readonly Carte[], couleur: Couleur, rangs: readonly numb
 
 const suite = (debut: number, longueur: number) => Array.from({ length: longueur }, (_, i) => debut + i);
 
-function lireTierce(cartes: readonly Carte[]): Tierce | null {
+function lireTierce(cartes: readonly Carte[], max = 4): Tierce | null {
   const n = normales(cartes);
   const rang = n[0]?.rang;
-  if (rang === undefined || cartes.length > 4 || n.some((c) => c.rang !== rang)) return null;
+  if (rang === undefined || cartes.length > max || n.some((c) => c.rang !== rang)) return null;
   if (new Set(n.map((c) => c.couleur)).size !== n.length) return null;
   return { type: 'tierce', rang, cartes: [...cartes] };
 }
@@ -75,7 +75,11 @@ export function points(c: Combinaison): number {
 export function completer(c: Combinaison, ajout: readonly Carte[], auDebut = false): Combinaison | null {
   const toutes = [...c.cartes, ...ajout];
   if (!ajout.length || toutes.length - normales(toutes).length > 1) return null;
-  if (c.type === 'tierce') return normales(ajout).every((x) => x.rang === c.rang) ? lireTierce(toutes) : null;
+  if (c.type === 'tierce') {
+    // Un joker se pose sur tout tiercé qui n'en a pas, même s'il a déjà ses quatre couleurs.
+    const max = ajout.some((x) => x.joker) ? 5 : 4;
+    return normales(ajout).every((x) => x.rang === c.rang) ? lireTierce(toutes, max) : null;
+  }
 
   const fin = c.debut + c.cartes.length;
   const repartitions = suite(0, ajout.length + 1); // nombre de cartes mises avant

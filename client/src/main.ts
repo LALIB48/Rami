@@ -36,9 +36,10 @@ function recevoir(m: MessageServeur): void {
     if (m.fatal) quitter(m.message);
   } else {
     if (m.donne !== jeu.etat?.donne) jeu.rangement = new Rangement();
+    const tableAvant = JSON.stringify(jeu.etat?.vue?.table);
     jeu.etat = m;
     garderCopie(m.code, m.sauvegarde);
-    jeu.cibles = null; // la table a pu changer
+    if (JSON.stringify(m.vue?.table) !== tableAvant) jeu.cibles = null; // les places ne sont plus les mêmes
     jeu.rangement.synchroniser(m.vue?.main.map((c) => c.id) ?? [], m.vue?.carteDuTour ?? null);
     dessiner();
   }

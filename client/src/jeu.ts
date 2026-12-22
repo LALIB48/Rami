@@ -115,11 +115,15 @@ function chercherCibles(v: Vue): Cible[] {
   });
 }
 
-/** Va sur la table avec la sélection ; `combinaison` limite la recherche à celle qu'on a cliquée. */
-export function completerTable(v: Vue, combinaison?: number): void {
+/**
+ * Va sur la table avec la sélection. À la souris, `clic` dit sur quelle combinaison et de quel côté :
+ * il n'y a alors plus rien à choisir.
+ */
+export function completerTable(v: Vue, clic?: { combinaison: number; aGauche: boolean }): void {
   if (!jeu.rangement.selection.length) return dire('Sélectionne d’abord une carte de ta main.');
-  const liste = chercherCibles(v).filter((c) => combinaison === undefined || c.combinaison === combinaison);
+  const liste = chercherCibles(v).filter((c) => !clic || c.combinaison === clic.combinaison);
   if (!liste.length) return dire('Cette sélection ne va pas ici.');
+  if (clic) return coup(liste[clic.aGauche ? 0 : liste.length - 1]!.coup);
   if (liste.length === 1) return coup(liste[0]!.coup);
   jeu.cibles = { liste, i: 0 };
   const t = jeu.raccourcis;

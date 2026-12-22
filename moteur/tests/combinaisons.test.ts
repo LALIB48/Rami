@@ -75,3 +75,18 @@ test('récupérer un joker exige la carte exacte', () => {
   assert.ok(echangerJoker(lire('Dt Rt JK')!, cartes('At')[0]!));
   assert.equal(echangerJoker(lire('Rp Rc JK')!, cartes('Rp')[0]!), null);
 });
+
+test('un joker complète toute combinaison posée qui n’en a pas déjà un', () => {
+  const joker = cartes('JK');
+  for (const t of ['Rp Rc Rk', 'Rp Rc Rk Rt', '4t 5t 6t', 'Ap 2p 3p', 'Dp Rp Ap']) {
+    const c = completer(lire(t)!, joker)!;
+    assert.equal(c.cartes.filter((x) => x.joker).length, 1, t);
+    assert.equal(completer(c, joker), null, t); // un seul joker
+  }
+  for (const t of ['Rp Rc JK', '4t 5t JK', '4t JK 6t']) assert.equal(completer(lire(t)!, joker), null, t);
+});
+
+test('un joker posé sur quatre cartes de même valeur ne remplace rien : personne ne peut le reprendre', () => {
+  const c = completer(lire('Rp Rc Rk Rt')!, cartes('JK'))!;
+  for (const t of ['Rp', 'Rc', 'Rk', 'Rt']) assert.equal(echangerJoker(c, cartes(t)[0]!), null);
+});

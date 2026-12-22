@@ -52,7 +52,8 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 
 - On peut poser de nouvelles combinaisons et compléter toutes celles de la table.
 - On peut prendre un joker de la table en échange de la carte qu'il remplace.
-- Une combinaison contient au plus un joker.
+- Une combinaison contient au plus un joker. On peut en ajouter un à n'importe quelle combinaison de la table qui n'en a pas.
+- Sur un tiercé qui a déjà ses quatre couleurs, le joker ne remplace aucune carte : personne ne peut le reprendre.
 
 ## Finir et compter
 
