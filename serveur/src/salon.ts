@@ -198,7 +198,7 @@ export class Salon {
     const avant = this.partie;
     this.partie = jouer(avant, id, coup, hasard);
     pointer(this.#chrono, avant, Date.now());
-    if (coup.type === 'jeter') finirTour(this.#chrono, id);
+    if (coup.type === 'jeter' || coup.type === 'finir') finirTour(this.#chrono, id);
     this.#avancer();
   }
 

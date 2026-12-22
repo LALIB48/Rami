@@ -42,6 +42,7 @@ function coupValide(c: any): c is Coup {
     case 'completer': return entier(c.combinaison) && textes(c.cartes) && ['boolean', 'undefined'].includes(typeof c.auDebut);
     case 'echangerJoker': return entier(c.combinaison) && texte(c.carte);
     case 'jeter': return texte(c.carte);
+    case 'finir': return texte(c.carte) && Array.isArray(c.combinaisons) && c.combinaisons.length <= 10 && c.combinaisons.every(textes);
     default: return false;
   }
 }

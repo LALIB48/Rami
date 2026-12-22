@@ -135,7 +135,7 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .groupe.tenu > button { background: var(--or); color: #2a1608; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding-top: 6px; }
 .actions button { padding: 0 8px; } .actions kbd { margin-left: 5px; }
-@media (max-width: 1290px) { .actions button { padding: 0 7px; font-size: 14px; } }
+@media (max-width: 1290px) { .actions { gap: 4px; } .actions button { padding: 0 6px; font-size: 13.5px; } .actions kbd { margin-left: 4px; padding: 0 4px; } }
 
 /* Fin de manche */
 .resultat { align-self: center; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 26px; padding: 20px 0 14px; }

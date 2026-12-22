@@ -226,3 +226,24 @@ test('pour dépasser un autre tallage, le joker compte, mais il faut toujours 71
   refuse(p, taller(p, 'A', ...base, 'Dp Dk JK'), /69 points sans joker/);
   assert.equal(enchainer(p, taller(p, 'A', ...base, '2t 3t 4t', 'Dp Dk JK')).manche.record, 108);
 });
+
+test('finir : tout poser et jeter en un seul coup', () => {
+  const groupes = ['2p 2c 2k', '3t 4t 5t', '3p 4p 5p', '4c 4k 4p'];
+  const p = enchainer(table([`${groupes.join(' ')} 8t JK`, NEUTRE[1]!], '9p'), ['A', PIOCHER]);
+  const tous = ids(p, 'A', groupes.join(' '));
+  const combinaisons = groupes.map((g) => tous.splice(0, g.split(' ').length));
+  const carte = ids(p, 'A', 'JK')[0]!;
+  refuse(p, ['A', { type: 'finir', combinaisons, carte }], /71/); // il reste le 8 et le 9 : ça ne ferme pas
+  place(p, 'A').main = place(p, 'A').main.filter((c) => c.joker || (c.rang !== 8 && c.rang !== 9));
+  const q = enchainer(p, ['A', { type: 'finir', combinaisons, carte }]);
+  assert.deepEqual(q.manche.resultat, { gagnant: 'A', double: true, points: { A: 0, B: 200 } });
+  refuse(p, ['A', { type: 'finir', combinaisons: combinaisons.slice(0, 1), carte }], /suivi libre/);
+});
+
+test('finir après avoir tallé, en attendant ceux d’avant', () => {
+  let p = presqueFini('B');
+  const carte = place(p, 'B').carteDuTour!;
+  refuse(p, ['B', { type: 'finir', combinaisons: [], carte }], /attends que A/);
+  p = enchainer(p, finir(p, 'A'));
+  assert.equal(enchainer(p, ['B', { type: 'finir', combinaisons: [], carte }]).manche.resultat!.gagnant, 'B');
+});

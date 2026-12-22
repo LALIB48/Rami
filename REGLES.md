@@ -58,7 +58,7 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 
 ## Finir et compter
 
-- Pour finir, il faut toujours jeter une dernière carte.
+- Pour finir, il faut toujours jeter une dernière carte. Le bouton « Finir » pose tout et la jette d'un coup.
 - On ne peut finir que si tous ceux qui ont pris leur carte avant soi ont fini leur tour. Sinon, on attend : ils pourraient finir avant.
 - Le joueur qui finit marque 0.
 - Un joueur qui a tallé marque 10 par carte restante et 20 par joker.

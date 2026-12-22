@@ -10,7 +10,7 @@ const JEU = [
   ['selectionner', 'Sélectionner'], ['selectionnerGroupe', 'Sélectionner le groupe'],
   ['gauche', 'Gauche'], ['droite', 'Droite'],
   ['piocher', 'Piocher'], ['jeter', 'Jeter'], ['ramasser', 'Ramasser'], ['rendre', 'Rendre la carte'],
-  ['grouper', 'Grouper'], ['degrouper', 'Dégrouper'], ['poser', 'Taller / poser'], ['completer', 'Compléter la table'],
+  ['grouper', 'Grouper'], ['degrouper', 'Dégrouper'], ['poser', 'Taller / poser'], ['completer', 'Compléter la table'], ['finir', 'Finir'],
   ['defaire', 'Défaire un rangement'],
   ['trierCouleur', 'Trier par couleur'], ['trierValeur', 'Trier par valeur'],
   ['defausses', 'Voir les défausses'], ['temps', 'Temps de jeu'], ['dams', 'Dams : recommencer'], ['annuler', 'Annuler'], ['suite', 'Manche suivante'],
@@ -33,7 +33,7 @@ const DEFAUT: Record<string, Touche> = {
   selectionner: t('Space', 'Espace'), selectionnerGroupe: t('Maj+Space', 'Maj+Espace'),
   gauche: t('ArrowLeft', '←'), droite: t('ArrowRight', '→'),
   piocher: t('KeyP', 'P'), jeter: t('KeyJ', 'J'), ramasser: t('KeyR', 'R'), rendre: t('KeyX', 'X'),
-  grouper: t('KeyG', 'G'), degrouper: t('KeyD', 'D'), poser: t('KeyT', 'T'), completer: t('KeyC', 'C'),
+  grouper: t('KeyG', 'G'), degrouper: t('KeyD', 'D'), poser: t('KeyT', 'T'), completer: t('KeyC', 'C'), finir: t('KeyN', 'N'),
   defaire: t('Ctrl+z', 'Ctrl+Z'), trierCouleur: t('KeyF', 'F'), trierValeur: t('KeyV', 'V'),
   defausses: t('KeyS', 'S'), temps: t('KeyH', 'H'), dams: t('KeyB', 'B'), annuler: t('Escape', 'Échap'), suite: t('Enter', 'Entrée'),
 };

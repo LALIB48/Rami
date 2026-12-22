@@ -2,7 +2,7 @@
 
 import { compter, estLibre, lireCombinaison, points, type Vue, type VueJoueur } from '../../moteur/src/index.ts';
 import { bouton, carte, desordre, dos, duree, el } from './affichage.ts';
-import { agir, aPoser, carteDe, cartesDe, completerTable, dams, dire, exclure, jeu, lancer, type Etat, type Panneau } from './jeu.ts';
+import { agir, aPoser, carteDe, cartesDe, completerTable, dams, dire, exclure, jeu, lancer, pourFinir, type Etat, type Panneau } from './jeu.ts';
 import { NB_CARTES, type Action } from './raccourcis.ts';
 
 /** Où s'assoient les autres, de gauche à droite. Le nombre est en % de la largeur. */
@@ -213,6 +213,7 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
       action('jeter', 'Jeter', enJeu && !v.doitPoser && !ferme && r.selection.length === 1, 'principal'),
       action('poser', moi.aTalle ? 'Poser' : peutPoser ? `Taller ${total}` : 'Taller', peutPoser, 'principal'),
       action('completer', 'Compléter', enJeu && moi.aTalle && r.selection.length > 0, 'principal'),
+      action('finir', 'Finir', !!pourFinir(v), 'principal'),
       action('grouper', r.choix ? 'Valider le groupe' : 'Grouper'),
       action('degrouper', 'Dégrouper', !!r.groupeDe(r.curseur)),
       action('defaire', 'Défaire'),

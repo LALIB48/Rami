@@ -1,7 +1,7 @@
 // L'état de la page, et ce que fait chaque action. Aucun dessin ici.
 
 import {
-  completer, echangerJoker, lireCombinaison, type Carte, type Combinaison, type Coup, type Vue,
+  completer, echangerJoker, estLibre, lireCombinaison, type Carte, type Combinaison, type Coup, type Vue,
 } from '../../moteur/src/index.ts';
 import type { MessageServeur } from '../../serveur/src/protocole.ts';
 import { envoyer } from './connexion.ts';
@@ -96,6 +96,22 @@ function poser(v: Vue): void {
   const presse = (g: string[]) => Number(g.includes(v.carteDuTour ?? ''));
   groupes.sort((a, b) => presse(b) - presse(a));
   for (const cartes of groupes) coup({ type: 'poser', cartes });
+}
+
+/**
+ * De quoi finir maintenant, ou null. Il faut que tout soit rangé en groupes valables, sauf une carte :
+ * celle qu'on jettera. C'est donc le joueur qui voit qu'il peut finir et qui choisit sa dernière carte.
+ */
+export function pourFinir(v: Vue): { combinaisons: string[][]; carte: string } | null {
+  const groupes = combinaisons();
+  const seules = v.main.filter((c) => !groupes.some((g) => g.ids.includes(c.id)));
+  if (v.resultat || v.carteDuTour === null || v.avantMoi.length || seules.length !== 1) return null;
+  const carte = seules[0]!.id;
+  if (v.doitPoser && carte === v.carteDuTour) return null; // la carte ramassée doit être posée
+  const ramassee = v.doitPoser ? v.carteDuTour : null;
+  const libre = (type: Combinaison['type']) => groupes.some((g) => g.c.type === type && estLibre(g.c, ramassee));
+  if (!v.joueurs.find((j) => j.id === jeu.moi)?.aTalle && !(libre('tierce') && libre('suivi'))) return null;
+  return { combinaisons: groupes.map((g) => g.ids), carte };
 }
 
 function chercherCibles(v: Vue): Cible[] {
@@ -201,6 +217,12 @@ export function agir(action: Action): void {
       break;
     case 'poser': poser(v); break;
     case 'completer': completerTable(v); break;
+    case 'finir': {
+      const fin = pourFinir(v);
+      if (fin) coup({ type: 'finir', ...fin });
+      else dire(v.avantMoi.length ? 'D’autres ont pris leur carte avant toi : attends qu’ils aient joué.' : 'Pour finir, groupe toutes tes cartes sauf celle que tu veux jeter.');
+      break;
+    }
   }
   jeu.dessiner();
 }

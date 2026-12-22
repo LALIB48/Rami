@@ -22,7 +22,9 @@ export type Coup =
   | { type: 'poser'; cartes: string[] }
   | { type: 'completer'; combinaison: number; cartes: string[]; auDebut?: boolean }
   | { type: 'echangerJoker'; combinaison: number; carte: string }
-  | { type: 'jeter'; carte: string };
+  | { type: 'jeter'; carte: string }
+  /** Pose tout ce qui reste et jette la dernière carte, d'un seul coup. Refusé en bloc si ça ne ferme pas. */
+  | { type: 'finir'; combinaisons: string[][]; carte: string };
 
 function exiger(condition: unknown, message: string): asserts condition {
   if (!condition) throw new ErreurRegle(message);
@@ -82,6 +84,7 @@ export function jouer(avant: Partie, joueur: string, coup: Coup, hasard: Hasard)
     case 'completer': completerTable(m, place, coup.combinaison, coup.cartes, coup.auDebut); break;
     case 'echangerJoker': recupererJoker(m, place, coup.combinaison, coup.carte); break;
     case 'jeter': jeter(partie, place, position, coup.carte); break;
+    case 'finir': finir(partie, place, position, coup.combinaisons, coup.carte); break;
     default: throw new ErreurRegle('Coup inconnu.');
   }
   return partie;
@@ -235,7 +238,20 @@ function recupererJoker(m: Manche, place: Place, i: number, id: string): void {
   m.table[i] = echange.combinaison;
 }
 
-// --- Jeter ---
+// --- Finir et jeter ---
+
+function finir(partie: Partie, place: Place, position: number, groupes: readonly string[][], carte: string): void {
+  exiger(place.carteDuTour !== null, "Prends d'abord une carte.");
+  exigerFin(partie, place);
+  if (groupes.length && !place.aTalle) taller(partie, place, groupes);
+  else {
+    // La carte ramassée doit être posée en premier.
+    const presse = (g: readonly string[]) => Number(place.doitPoser && g.includes(place.carteDuTour!));
+    for (const g of groupes.toSorted((a, b) => presse(b) - presse(a))) poser(partie.manche, place, g);
+  }
+  exiger(place.main.length === 1, 'Pour finir, il ne doit rester qu\'une carte à jeter.');
+  jeter(partie, place, position, carte);
+}
 
 function jeter(partie: Partie, place: Place, position: number, id: string): void {
   const m = partie.manche;
