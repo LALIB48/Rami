@@ -7,7 +7,8 @@ export const NB_CARTES = 15;
 
 const CARTES = Array.from({ length: NB_CARTES }, (_, i) => [`carte${i + 1}`, `Carte ${i + 1}`] as const);
 const JEU = [
-  ['selectionner', 'Sélectionner'], ['gauche', 'Gauche'], ['droite', 'Droite'],
+  ['selectionner', 'Sélectionner'], ['selectionnerGroupe', 'Sélectionner le groupe'],
+  ['gauche', 'Gauche'], ['droite', 'Droite'],
   ['piocher', 'Piocher'], ['jeter', 'Jeter'], ['ramasser', 'Ramasser'], ['rendre', 'Rendre la carte'],
   ['grouper', 'Grouper'], ['degrouper', 'Dégrouper'], ['poser', 'Taller / poser'], ['completer', 'Compléter la table'],
   ['defaire', 'Défaire un rangement'],
@@ -29,7 +30,8 @@ const rangee = [
 /** Touches de départ, pour un clavier AZERTY. */
 const DEFAUT: Record<string, Touche> = {
   ...Object.fromEntries(rangee.map((x, i) => [`carte${i + 1}`, x])),
-  selectionner: t('Space', 'Espace'), gauche: t('ArrowLeft', '←'), droite: t('ArrowRight', '→'),
+  selectionner: t('Space', 'Espace'), selectionnerGroupe: t('Maj+Space', 'Maj+Espace'),
+  gauche: t('ArrowLeft', '←'), droite: t('ArrowRight', '→'),
   piocher: t('KeyP', 'P'), jeter: t('KeyJ', 'J'), ramasser: t('KeyR', 'R'), rendre: t('KeyX', 'X'),
   grouper: t('KeyG', 'G'), degrouper: t('KeyD', 'D'), poser: t('KeyT', 'T'), completer: t('KeyC', 'C'),
   defaire: t('Ctrl+z', 'Ctrl+Z'), trierCouleur: t('KeyF', 'F'), trierValeur: t('KeyV', 'V'),
@@ -43,10 +45,13 @@ const NOMS: Record<string, string> = {
   ControlLeft: 'Ctrl gauche', ControlRight: 'Ctrl droite', AltLeft: 'Alt', AltRight: 'Alt Gr',
 };
 
-/** La touche enfoncée, ou null si c'est Ctrl tout seul, en attendant la suite. */
+/** La touche enfoncée, ou null si c'est Ctrl ou Maj tout seul, en attendant la suite. */
 export function lireTouche(e: KeyboardEvent): Touche | null {
-  if (e.key === 'Control' || e.key === 'Meta') return null;
-  if (!e.ctrlKey && !e.metaKey) return { code: e.code, nom: nommer(e.code, e.key) };
+  if (['Control', 'Meta', 'Shift'].includes(e.key)) return null;
+  if (!e.ctrlKey && !e.metaKey) {
+    const maj = e.shiftKey ? 'Maj+' : '';
+    return { code: maj + e.code, nom: maj + nommer(e.code, e.key) };
+  }
   const lettre = e.key.length === 1 ? e.key.toLowerCase() : e.code;
   return { code: `Ctrl+${lettre}`, nom: `Ctrl+${nommer(e.code, e.key)}` };
 }
@@ -71,6 +76,12 @@ export class Raccourcis {
 
   action(code: string): Action | null {
     return ACTIONS.find(([a]) => this.#touches[a]?.code === code)?.[0] ?? null;
+  }
+
+  /** Comme `action`, mais une touche tapée avec Maj sans raccourci à elle vaut la touche simple. */
+  actionTapee(e: KeyboardEvent): Action | null {
+    const code = lireTouche(e)?.code;
+    return code ? this.action(code) ?? this.action(code.replace(/^Maj\+/, '')) : null;
   }
 
   /** Change une touche. Si elle servait déjà, les deux actions échangent leurs touches. */

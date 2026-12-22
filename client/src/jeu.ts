@@ -59,11 +59,14 @@ const rang = { pique: 0, coeur: 1, trefle: 2, carreau: 3 };
 const trierPar = (cle: (c: Carte) => number) =>
   jeu.rangement.trier((a, b) => cle(carteDe(a)!) - cle(carteDe(b)!));
 
-/** Taller avec tous les groupes valables, ou les poser si on a déjà tallé. */
+/** Taller avec tous les groupes valables. Après avoir tallé : poser le groupe sélectionné, sinon tous. */
 function poser(v: Vue): void {
-  const groupes = combinaisons().map((g) => g.ids);
+  let groupes = combinaisons().map((g) => g.ids);
   if (!groupes.length) return dire('Groupe d’abord tes combinaisons.');
   if (!v.joueurs.find((j) => j.id === jeu.moi)?.aTalle) return coup({ type: 'taller', combinaisons: groupes });
+  const { selection } = jeu.rangement;
+  const tenu = groupes.find((g) => g.length === selection.length && g.every((id) => selection.includes(id)));
+  if (tenu) groupes = [tenu];
   // La carte ramassée doit partir en premier.
   const presse = (g: string[]) => Number(g.includes(v.carteDuTour ?? ''));
   groupes.sort((a, b) => presse(b) - presse(a));
@@ -146,6 +149,7 @@ export function agir(action: Action): void {
   if (numero) rangement.aller(Number(numero) - 1);
   switch (action) {
     case 'selectionner': espace(); break;
+    case 'selectionnerGroupe': rangement.selectionnerGroupe(); break;
     case 'gauche': rangement.avancer(-1); break;
     case 'droite': rangement.avancer(1); break;
     case 'grouper':

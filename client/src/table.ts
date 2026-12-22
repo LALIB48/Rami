@@ -155,7 +155,11 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
     if (ids.length === 1) return dessinerCarte(ids[0]!);
     const c = lireCombinaison(cartesDe(ids));
     const valeur = c && `${c.type === 'tierce' ? 'tiercé' : 'suivi'}${estLibre(c, ramassee) ? ' libre' : ''}, ${points(c)}`;
-    return el('div', { className: `groupe ${c ? 'valable' : ''}` }, el('span', {}, ...ids.map(dessinerCarte)), el('small', {}, valeur ?? 'groupe'));
+    const etiquette = el('button', { type: 'button', draggable: true, title: 'Sélectionner tout le groupe' }, valeur ?? 'groupe');
+    etiquette.onclick = (ev) => { r.selectionnerGroupe(ids[0], ev.ctrlKey || ev.metaKey); jeu.dessiner(); };
+    etiquette.ondragstart = (ev) => { r.selection = [...ids]; ev.dataTransfer?.setData('text/plain', ids[0]!); };
+    const tenu = ids.every((id) => r.selection.includes(id));
+    return el('div', { className: `groupe ${c ? 'valable' : ''} ${tenu ? 'tenu' : ''}` }, el('span', {}, ...ids.map(dessinerCarte)), etiquette);
   }));
   main.ondragover = (ev) => ev.preventDefault();
   main.ondrop = (ev) => { // lâchée à côté des cartes : à la fin

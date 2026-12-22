@@ -221,3 +221,21 @@ test('piocher ne casse pas une sélection en cours', () => {
   r.synchroniser(['a', 'b', 'c', 'd', 'e', 'z'], 'z');
   assert.deepEqual(r.selection, ['a', 'b']);
 });
+
+test('sélectionner un groupe entier : il bouge d’un bloc, et se relâche', () => {
+  const r = main('a b c d e');
+  grouper(r, 'bc');
+  r.aller(2);
+  r.selectionnerGroupe();
+  assert.deepEqual(r.selection, ['b', 'c']);
+  r.avancer(1);
+  assert.equal(suite(r), 'adbce');
+  r.selectionnerGroupe();
+  assert.deepEqual(r.selection, []);
+  r.selectionner('b'); // une carte du groupe tenue, puis tout le groupe
+  r.selectionnerGroupe();
+  assert.deepEqual(r.selection, ['b', 'c']);
+  r.basculer('e');
+  r.selectionnerGroupe('b', true); // Ctrl : ne retire que le groupe
+  assert.deepEqual(r.selection, ['e']);
+});

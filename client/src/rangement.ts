@@ -77,6 +77,24 @@ export class Rangement {
     this.selection = this.selection.includes(id) ? this.selection.filter((x) => x !== id) : [...this.selection, id];
   }
 
+  /**
+   * Tient d'un coup tout le groupe d'une carte, ou le relâche s'il l'était déjà.
+   * `ajouter` garde le reste de la sélection. Hors d'un groupe, c'est la carte seule.
+   */
+  selectionnerGroupe(id = this.curseur, ajouter = this.collecte): void {
+    if (!id || !this.ordre.includes(id)) return;
+    const groupe = this.groupeDe(id) ?? [id];
+    this.curseur = id;
+    if (this.choix) {
+      for (const x of groupe) this.choix.add(x);
+      return;
+    }
+    const autres = ajouter ? this.selection.filter((x) => !groupe.includes(x)) : [];
+    const dejaTenu = groupe.every((x) => this.selection.includes(x)) && (ajouter || this.selection.length === groupe.length);
+    this.selection = dejaTenu ? autres : [...autres, ...groupe];
+    this.collecte = false;
+  }
+
   /** Double Espace : garde la carte du curseur et laisse aller en chercher d'autres. */
   poursuivre(): void {
     if (!this.curseur || this.choix) return;

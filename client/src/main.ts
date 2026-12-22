@@ -117,7 +117,7 @@ addEventListener('keydown', (e) => {
   if (e.altKey || cible.tagName === 'INPUT') return;
   // Quelqu'un qui navigue avec Tab doit pouvoir activer un bouton normalement.
   if (cible.matches('button:focus-visible') && (e.code === 'Space' || e.code === 'Enter')) return;
-  const action = jeu.raccourcis.action(lireTouche(e)?.code ?? '');
+  const action = jeu.raccourcis.actionTapee(e);
   if (!action || !jeu.etat?.vue) return;
   e.preventDefault();
   if (!e.repeat || action === 'gauche' || action === 'droite') agir(action);
