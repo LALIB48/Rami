@@ -1,0 +1,149 @@
+/* Le sélecteur est le seul ajout visuel commun aux deux thèmes. */
+.choix-theme { margin: 0; padding: 0; border: 0; min-width: 0; }
+.choix-theme legend { margin-bottom: 5px; font-size: 12px; color: #e9c9b4; font-weight: 600; }
+.options-theme { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.options-theme button { width: 100%; }
+.options-theme button[aria-pressed="true"] { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); color: #ffe3a6; font-weight: 700; }
+
+/* Toutes les règles du skin sont isolées : le thème Normal continue d'utiliser style.css.
+   Aucune position de carte, dimension de main, animation ou action n'est remplacée. */
+html[data-theme="bled"] {
+  --tapis: #155443;
+  --tapis-fonce: #062c25;
+  --or: #d3b47a;
+  --bois: #33231c;
+  --encre: #24221b;
+  --ivoire: #f3e9d4;
+  --ambre: #e7cb96;
+  --terre: #a84432;
+  --panneau-bled: #102e28;
+  --zellige: repeating-conic-gradient(from 45deg at 50% 50%, #c5a363 0 5%, #174e42 5% 12.5%, #e1c080 12.5% 16%, #0b352c 16% 25%);
+}
+html[data-theme="bled"] body {
+  color: #f3e9d4;
+  background: linear-gradient(180deg, #060f0db3, #101c13aa 42%, #0c1713b3),
+    url('/assets/bled-palais.webp') center / cover fixed no-repeat #112b23;
+}
+html[data-theme="bled"] body:not(.en-partie) {
+  background-image: linear-gradient(90deg, #050d0a14, #07150e26 50%, #050d0a14), url('/assets/bled-palais.webp');
+}
+html[data-theme="bled"] h1, html[data-theme="bled"] h2 { color: #f6e5bb; text-shadow: 0 2px 6px #0007; }
+html[data-theme="bled"] .accueil {
+  position: relative; border: 10px solid transparent; border-radius: 24px;
+  background: linear-gradient(165deg, #194a3df5, #0b241fee 70%) padding-box,
+    var(--zellige) 0 0 / 18px 18px border-box;
+  box-shadow: inset 0 0 0 2px #d8b576, inset 0 0 28px #0006, 0 0 0 2px #b58b50, 0 24px 70px #000b;
+}
+html[data-theme="bled"] .accueil::before {
+  content: ''; pointer-events: none; position: absolute; inset: 5px; border: 1px solid #d3b47a68; border-radius: 13px;
+}
+html[data-theme="bled"] .accueil h1 {
+  font-size: clamp(30px, 5vw, 42px); letter-spacing: -.025em;
+  padding-bottom: 12px; border-bottom: 1px solid #d3b47a67;
+}
+html[data-theme="bled"] input { background: #051e19c9; border-color: #b89a626e; color: #fff3da; }
+html[data-theme="bled"] input::placeholder { color: #f3e9d4ba; }
+html[data-theme="bled"] .choix-theme legend { color: #dfc89f; }
+html[data-theme="bled"] .options-theme button[aria-pressed="true"] {
+  background: linear-gradient(#a84432, #753025); color: #fbecd0;
+  box-shadow: inset 0 0 0 1px #e8c486, 0 0 12px #daab6233;
+}
+html[data-theme="bled"] nav button, html[data-theme="bled"] .actions button,
+html[data-theme="bled"] .accueil button, html[data-theme="bled"] .panneau button,
+html[data-theme="bled"] .resultat button, html[data-theme="bled"] .scrutin button,
+html[data-theme="bled"] .ouvrir {
+  background: linear-gradient(#174338, #0d2b24); border-color: #c6a56b8c; color: #f3e9d4;
+  border-radius: 7px; box-shadow: inset 0 0 0 1px #e2c48e12, 0 2px 4px #0005;
+}
+html[data-theme="bled"] button.principal:not(:disabled) {
+  background: linear-gradient(#efd6a1, #c19a5e) !important; color: #282013;
+  border-color: #f3dbad; box-shadow: 0 3px 6px #0005;
+}
+html[data-theme="bled"] nav button:hover, html[data-theme="bled"] .actions button:not(:disabled):hover,
+html[data-theme="bled"] .accueil button:not(:disabled):hover,
+html[data-theme="bled"] .panneau button:not(:disabled):hover { filter: brightness(1.14); }
+html[data-theme="bled"] .accueil .discret { background: transparent; border-color: #d3b47a38; box-shadow: none; }
+html[data-theme="bled"] kbd { background: #eadcc0; color: #3e2d18; }
+
+/* La table conserve les dimensions, les zones interactives et le placement de l'original. */
+html[data-theme="bled"] .tapis {
+  border-color: transparent;
+  background: repeating-linear-gradient(45deg, #0000000a 0 1px, transparent 1px 3px) padding-box,
+    repeating-linear-gradient(-45deg, #ffffff06 0 1px, transparent 1px 3px) padding-box,
+    radial-gradient(90% 85% at 50% 42%, #1c5f4b, var(--tapis) 47%, var(--tapis-fonce)) padding-box,
+    var(--zellige) 0 0 / 18px 18px border-box;
+  box-shadow: inset 0 0 0 2px #d3b47a, inset 0 0 0 5px #0e3c31,
+    inset 0 12px 60px #031710a3, 0 0 0 2px #b99154, 0 20px 52px #000b;
+}
+html[data-theme="bled"] .devise { color: #f2d6a033; }
+html[data-theme="bled"] .plaque {
+  background: linear-gradient(155deg, #205144fa, #0c2821fa);
+  box-shadow: 0 0 0 1px #c5a363a0, inset 0 0 0 2px #e3c78b15, 0 6px 14px #0009;
+  border-radius: 8px;
+}
+html[data-theme="bled"] .plaque.attendu { box-shadow: 0 0 0 2px #f4d392, 0 0 22px #d3b47a9c; }
+html[data-theme="bled"] .plaque small, html[data-theme="bled"] .statut span,
+html[data-theme="bled"] .resultat li small, html[data-theme="bled"] .groupe > button { color: #e6cc9e; }
+html[data-theme="bled"] .plaque .etat { color: #ffe6ad; }
+html[data-theme="bled"] .devant { background: linear-gradient(180deg, #071d1590, #051a14e8); border-radius: 14px; }
+html[data-theme="bled"] .groupe.valable::before { background: #c5a36340; }
+html[data-theme="bled"] .groupe.tenu > button { color: #2a1608; }
+
+/* Cartes ivoire, symboles français identiques, portraits originaux sur V/D/R.
+   Les règles d'origine .choisie / .curseur / .nouvelle / .offerte restent prioritaires. */
+:where(html[data-theme="bled"]) .carte {
+  background: linear-gradient(145deg, #fbf0d7, #ecd9b1); font-family: Georgia, 'Times New Roman', serif;
+  border: 1px solid #c5a363;
+}
+:where(html[data-theme="bled"]) .carte:not(.dos)::before {
+  content: ''; position: absolute; inset: 3%; border: 1px solid #ad8b5357;
+  border-radius: 4px; pointer-events: none;
+  background: linear-gradient(135deg, #bd97545e 0 9%, transparent 9% 91%, #bd97545e 91%),
+    linear-gradient(45deg, #ad8b5350 0 7%, transparent 7% 93%, #ad8b5350 93%);
+}
+:where(html[data-theme="bled"]) .carte b, :where(html[data-theme="bled"]) .carte i { z-index: 1; }
+:where(html[data-theme="bled"]) .rouge { color: #9c282b; }
+:where(html[data-theme="bled"]) .joker { color: #6c347f; }
+:where(html[data-theme="bled"]) .carte:is([data-rang="11"], [data-rang="12"], [data-rang="13"])::before {
+  inset: 29% 5% 5% 8%; border: 1px solid #c5a36379; border-radius: 3px;
+  background-image: url('/assets/bled-figures.webp'); background-repeat: no-repeat;
+  background-size: 300% 100%;
+}
+:where(html[data-theme="bled"]) .carte[data-rang="11"]::before { background-position: left center; }
+:where(html[data-theme="bled"]) .carte[data-rang="12"]::before { background-position: center; }
+:where(html[data-theme="bled"]) .carte[data-rang="13"]::before { background-position: right center; }
+:where(html[data-theme="bled"]) .carte:is([data-rang="11"], [data-rang="12"], [data-rang="13"]) i {
+  bottom: 5%; right: 5%; font-size: 1.08em; padding: 1px 2px; border-radius: 3px; background: #f8ebd3;
+}
+:where(html[data-theme="bled"]) .dos {
+  background: repeating-conic-gradient(from 45deg at 50% 50%, #c5a363 0 5%, #174e42 5% 12.5%, #e1c080 12.5% 16%, #0b352c 16% 25%)
+    0 0 / calc(var(--l) * .28) calc(var(--l) * .28);
+}
+:where(html[data-theme="bled"]) .dos::before { content: ''; position: absolute; inset: 6%; border: 1px solid #e0b768; border-radius: 3px; pointer-events: none; }
+:where(html[data-theme="bled"]) .main .nouvelle { background: #ffedb9; }
+
+/* Tous les panneaux et le chat utilisent également la palette choisie. */
+html[data-theme="bled"] .panneau, html[data-theme="bled"] .discussion, html[data-theme="bled"] .scrutin {
+  background: linear-gradient(145deg, #194437, #0c241e);
+  box-shadow: 0 0 0 1px #c5a363, 0 20px 55px #000b;
+}
+html[data-theme="bled"] #message { background: #f4e4c4; color: #2c2013; }
+html[data-theme="bled"] .bulle { background: #f3e9d4; color: #2c2013; }
+html[data-theme="bled"] .discussion input { border-top-color: #c5a3636e; }
+html[data-theme="bled"] .fil .moi strong { color: #edac91; }
+
+@media (max-width: 760px) {
+  html[data-theme="bled"] .accueil { padding: 26px 20px; }
+  html[data-theme="bled"] body { background-attachment: scroll, fixed; }
+  html[data-theme="bled"] .devant { border-radius: 10px; }
+  /* Le pied de page réservé par le client accueille le chat : il ne masque
+     pas une carte ou un bouton lorsque la petite table défile. */
+  html[data-theme="bled"] body.en-partie #chat:not([hidden]) {
+    display: flex; justify-content: flex-end; position: relative; margin-top: -54px; padding: 0 8px 8px;
+  }
+  html[data-theme="bled"] body.en-partie .ouvrir { position: relative; right: auto; bottom: auto; }
+}
+@media (max-width: 380px) {
+  html[data-theme="bled"] .accueil { padding: 24px 14px; }
+  html[data-theme="bled"] .accueil .ligne button { padding-inline: 8px; }
+}

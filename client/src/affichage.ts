@@ -30,6 +30,7 @@ export function carte(c: Carte, onclick?: (e: MouseEvent) => void, classes = '')
   const e = el(onclick ? 'button' : 'span', { className: `carte ${teinte} ${classes}`, title: nomCarte(c) },
     el('b', {}, c.joker ? 'JK' : RANGS[c.rang] ?? String(c.rang), el('small', {}, signe)), el('i', {}, signe));
   e.dataset.id = c.id;
+  if (!c.joker) e.dataset.rang = String(c.rang);
   e.setAttribute('aria-label', nomCarte(c));
   if (onclick) e.onclick = onclick as (e: Event) => void;
   return e;
