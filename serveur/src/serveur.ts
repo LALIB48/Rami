@@ -16,10 +16,15 @@ const HEURE = 3_600_000;
 const REMPLACEE = 4000;
 
 /** Les seuls fichiers servis. Le TypeScript devient du JavaScript en retirant ses types. */
-async function fichier(chemin: string): Promise<{ type: string; contenu: string } | null> {
+async function fichier(chemin: string): Promise<{ type: string; contenu: string | Buffer } | null> {
   const lire = (f: string) => readFile(new URL(f, RACINE), 'utf8');
   if (chemin === '/') return { type: 'text/html', contenu: await lire('client/index.html') };
   if (chemin === '/style.css') return { type: 'text/css', contenu: await lire('client/style.css') };
+  if (chemin === '/theme-bled.css') return { type: 'text/css', contenu: await lire('client/theme-bled.css') };
+  // Liste fermée : les illustrations du skin uniquement, aucun répertoire exposé.
+  if (chemin === '/assets/bled-palais.webp' || chemin === '/assets/bled-figures.webp') {
+    return { type: 'image/webp', contenu: await readFile(new URL('client' + chemin, RACINE)) };
+  }
   if (/^\/(client|moteur)\/src\/[a-z]+\.ts$/.test(chemin)) {
     return { type: 'text/javascript', contenu: stripTypeScriptTypes(await lire(chemin.slice(1))) };
   }
@@ -57,7 +62,7 @@ export function creerServeur(secret?: string): { http: Server; salons: Map<strin
     try {
       const f = await fichier(new URL(req.url ?? '/', 'http://x').pathname);
       if (!f) return void res.writeHead(404).end('Introuvable');
-      res.writeHead(200, { 'content-type': `${f.type}; charset=utf-8`, 'cache-control': 'no-cache' }).end(f.contenu);
+      res.writeHead(200, { 'content-type': typeof f.contenu === 'string' ? `${f.type}; charset=utf-8` : f.type, 'cache-control': 'no-cache' }).end(f.contenu);
     } catch (e) {
       console.error(e);
       res.writeHead(500).end('Erreur du serveur');

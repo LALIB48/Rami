@@ -10,8 +10,10 @@ import { afficher, agir, dire, jeu } from './jeu.ts';
 import { lireTouche } from './raccourcis.ts';
 import { Rangement } from './rangement.ts';
 import { table } from './table.ts';
+import { initialiserTheme } from './theme.ts';
 
 const app = document.getElementById('app')!;
+initialiserTheme();
 
 const CLE_NOM = 'rami-pseudo';
 

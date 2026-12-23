@@ -6,6 +6,7 @@ import { bouton, carte, duree, el } from './affichage.ts';
 import { envoyer } from './connexion.ts';
 import { dire, exclure, jeu, lancer, type Etat } from './jeu.ts';
 import { ACTIONS } from './raccourcis.ts';
+import { choixTheme } from './theme.ts';
 
 export function accueil(entrer: (demande: MessageClient) => void): Node[] {
   const pseudo = el('input', { value: jeu.nom, placeholder: 'Ton pseudo', maxLength: 20, id: 'pseudo' });
@@ -22,6 +23,7 @@ export function accueil(entrer: (demande: MessageClient) => void): Node[] {
   pseudo.onkeydown = code.onkeydown = (e) => { if (e.key === 'Enter') (code.value ? rejoindre : creer)(); };
   return [el('section', { className: 'accueil' },
     el('h1', {}, 'Rami tallage'),
+    choixTheme(),
     pseudo,
     el('div', { className: 'ligne' }, code, bouton('Rejoindre', rejoindre, true, invite ? 'principal' : '')),
     bouton('Créer un salon', creer, true, invite ? '' : 'principal'),
@@ -45,6 +47,7 @@ export function salon(e: Etat, quitter: () => void): Node[] {
   const presents = e.membres.filter((m) => m.connecte).length;
   return [el('section', { className: 'accueil' },
     el('h1', {}, `Salon ${e.code}`),
+    choixTheme(),
     invitation(),
     el('ul', {}, ...e.membres.map((m) => el('li', { className: m.connecte ? '' : 'absent' },
       m.nom, m.id === e.hote ? el('small', {}, 'hôte') : retirer(e, m)))),
@@ -94,6 +97,7 @@ function touches(): Node[] {
 function reglagesSalon(e: Etat, quitter: () => void): (Node | string)[] {
   return [
     el('h2', {}, `Salon ${e.code}`),
+    choixTheme(),
     invitation(),
     el('p', {}, 'On peut arriver en cours de partie : on joue dès la manche suivante, avec le score de celui qui a le plus de points.'),
     el('ul', { className: 'membres' }, ...e.membres.map((m) => el('li', {},

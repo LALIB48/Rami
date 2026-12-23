@@ -11,3 +11,14 @@ Le navigateur reçoit directement les fichiers `.ts` : le serveur en retire les 
 - `affichage.ts` : aides pour dessiner les cartes et les boutons.
 - `chat.ts` : le chat et les bulles.
 - `connexion.ts` : le lien avec le serveur.
+
+## Apparence Normal / Bled
+
+`theme.ts` garde la préférence locale `rami-theme` et bascule l'attribut
+`data-theme` de la page. Le sélecteur est disponible à l'accueil, dans le
+salon et dans le panneau Salon en jeu. La bascule ne redessine pas la main
+et n'envoie aucun message au serveur.
+
+`theme-bled.css` isole les styles du thème Bled ; `style.css` reste inchangé.
+Les deux illustrations WebP originales (palais et figures des cartes) sont
+dans `assets/`. Les rangs et symboles des cartes restent ceux du jeu.
