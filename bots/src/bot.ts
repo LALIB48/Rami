@@ -4,6 +4,7 @@
 import {
   completer, compter, echangerJoker, SEUIL, type Carte, type CarteNormale, type Coup, type Vue,
 } from '../../moteur/src/index.ts';
+import { danger, PRUDENCE, restantes } from './danger.ts';
 import { groupesPossibles, rangeur, type Groupe } from './ranger.ts';
 
 const tout = (n: number) => (1 << n) - 1;
@@ -29,7 +30,7 @@ export function decider(v: Vue, moi: string): Coup | null {
   }
   if (v.doitPoser) return { type: 'rendre' };
   if (v.main.length === 1) return null; // sa dernière carte : il attend de pouvoir finir
-  return { type: 'jeter', carte: moinsUtile(v, v.main, aTalle).id };
+  return { type: 'jeter', carte: aJeter(v, moi, aTalle).id };
 }
 
 /** Ramasser n'a d'intérêt que si la carte sert tout de suite ; celle du donneur peut se garder. */
@@ -106,16 +107,6 @@ function poserQuelqueChose(v: Vue, main: readonly Carte[], ramassee: string | nu
 
 // --- Choisir la carte à jeter ---
 
-/** Combien d'exemplaires d'une carte peuvent encore arriver, vu ce qui est visible. */
-function restantes(v: Vue, main: readonly Carte[]): (couleur: string, rang: number) => number {
-  const vues = new Map<string, number>();
-  const visibles = [...main, ...v.table.flatMap((c) => c.cartes), ...v.joueurs.flatMap((j) => j.defausse)];
-  for (const c of new Map(visibles.map((x) => [x.id, x])).values()) {
-    if (!c.joker) vues.set(`${c.couleur}${c.rang}`, (vues.get(`${c.couleur}${c.rang}`) ?? 0) + 1);
-  }
-  return (couleur, rang) => (rang < 1 || rang > 14 ? 0 : 2 - (vues.get(`${couleur}${rang === 14 ? 1 : rang}`) ?? 0));
-}
-
 /** L'intérêt d'une carte seule : combien de cartes encore à venir en feraient une combinaison. */
 function promesse(c: CarteNormale, main: readonly Carte[], reste: ReturnType<typeof restantes>): number {
   let sorties = 0;
@@ -155,13 +146,15 @@ function arranger(v: Vue, main: readonly Carte[], aTalle: boolean) {
   });
 }
 
-/** La carte dont l'absence abîme le moins la main. Jamais un joker, sauf s'il n'y a que ça. */
-function moinsUtile(v: Vue, main: readonly Carte[], aTalle: boolean): Carte {
+/** La carte dont l'absence abîme le moins la main, sans trop aider le suivant. Jamais un joker, sauf s'il n'y a que ça. */
+function aJeter(v: Vue, moi: string, aTalle: boolean): Carte {
+  const { main } = v;
   const juger = arranger(v, main, aTalle);
+  const risque = danger(v, moi, main);
   let choix = main[0]!;
   let meilleure = -Infinity;
   main.forEach((c, i) => {
-    const note = juger(tout(main.length) & ~(1 << i))!.note - (c.joker ? 100 : 0);
+    const note = juger(tout(main.length) & ~(1 << i))!.note - (c.joker ? 100 : risque(c) * PRUDENCE.poids);
     if (note > meilleure) { meilleure = note; choix = c; }
   });
   return choix;
