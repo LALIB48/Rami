@@ -123,8 +123,8 @@ test('le serveur ne sert que les fichiers du jeu', async () => {
   for (const c of ['/package.json', '/serveur/src/salon.ts', '/moteur/src/..%2f..%2fpackage.json', '/assets/inconnu.webp', '/assets/..%2fpackage.json']) assert.equal(await code(c), 404);
 });
 
-test('les thèmes Bled et Arcane sont servis comme des ressources graphiques publiques', async () => {
-  for (const theme of ['bled', 'arcane']) {
+test('les thèmes Bled, Arcane et Pixel sont servis comme des ressources graphiques publiques', async () => {
+  for (const theme of ['bled', 'arcane', 'pixel']) {
     const css = await fetch(`http://${adresse}/theme-${theme}.css`);
     assert.equal(css.status, 200);
     assert.match(css.headers.get('content-type') ?? '', /text\/css/);
@@ -139,6 +139,17 @@ test('les thèmes Bled et Arcane sont servis comme des ressources graphiques pub
     assert.equal(octets.subarray(0, 4).toString(), 'RIFF');
     assert.equal(octets.subarray(8, 12).toString(), 'WEBP');
   }
+  for (const fichier of ['pixel-tapis.png', 'pixel-cartes.png', 'pixel-ecran.png']) {
+    const res = await fetch(`http://${adresse}/assets/${fichier}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()).subarray(0, 8),
+      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  }
+  const module = await fetch(`http://${adresse}/client/src/pixel.ts`);
+  assert.equal(module.status, 200);
+  assert.match(module.headers.get('content-type') ?? '', /text\/javascript/);
+  assert.equal((await fetch(`http://${adresse}/client/art/pixel.mjs`)).status, 404);
 });
 
 /** Un autre serveur, à la mémoire vide : ce que devient Render après une sieste. */

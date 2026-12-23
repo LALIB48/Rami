@@ -12,7 +12,7 @@ Le navigateur reçoit directement les fichiers `.ts` : le serveur en retire les 
 - `chat.ts` : le chat et les bulles.
 - `connexion.ts` : le lien avec le serveur.
 
-## Apparence Normal / Bled / Arcane
+## Apparence Normal / Bled / Arcane / Pixel CRT
 
 `theme.ts` garde la préférence locale `rami-theme` et bascule l'attribut
 `data-theme` de la page. Le sélecteur est disponible à l'accueil, dans le
@@ -25,3 +25,11 @@ et n'envoie aucun message au serveur.
 gothique et une planche de neuf gravures (quatre couleurs, V/D/R, joker,
 dos). Les rangs et symboles des cartes restent ceux du jeu, affichés
 en texte par le client et indépendants des illustrations.
+
+Pixel CRT conserve ce même sélecteur. `theme-pixel.css` utilise une planche
+pixel art originale et sa version à résolution réduite pour les combinaisons
+posées. `pixel.ts` superpose la grille, les parasites et le balayage au tapis
+sans intercepter les événements. La boucle s'arrête hors du thème, hors
+partie, quand l'onglet est masqué, quand les animations CRT sont désactivées
+(préférence locale `rami-pixel-motion`) ou en mode mouvement réduit.
+Les PNG peuvent être régénérés avec `node client/art/pixel.mjs`.

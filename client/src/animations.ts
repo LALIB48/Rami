@@ -5,6 +5,7 @@
 
 import type { Vue } from '../../moteur/src/index.ts';
 import { desordre, dos, el } from './affichage.ts';
+import { themeCourant, effetsPixelActifs } from './theme.ts';
 
 type Point = { x: number; y: number; l: number };
 type Photo = { cartes: Map<string, Point & { e: HTMLElement }>; zones: Map<string, Point> };
@@ -173,7 +174,13 @@ export function animer(racine: HTMLElement, avant: Photo | null, vueAvant: Vue |
     } else if (e.closest('.posees')) {
       const deja = vueAvant.table.some((c) => c.cartes.some((x) => x.id === id));
       const depart = de ?? siege(poseur?.id);
-      if (depart) venir(e, depart, deja ? { duree: 300 } : { duree: 520, attente: rang++ * 55, cache: !de });
+      const attente = deja || !depart ? 0 : rang++ * 55;
+      if (depart) venir(e, depart, deja ? { duree: 300 } : { duree: 520, attente, cache: !de });
+      if (!deja && themeCourant() === 'pixel' && effetsPixelActifs()) {
+        // Un effet sur l'illustration seule à l'arrivée, jamais sur sa zone de clic.
+        e.style.setProperty('--pixel-attente', `${attente + (depart ? 380 : 0)}ms`);
+        e.classList.add('pixel-reception');
+      }
     } else { // ma main : déjà là, ou qui arrive de la pioche
       const depart = de ?? pioche;
       if (depart) venir(e, depart, de ? { duree: 220, cache: false } : { duree: 460, tour: -100 });
