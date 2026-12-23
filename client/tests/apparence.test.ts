@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { creerPaquet } from '../../moteur/src/cartes.ts';
 import { carte, dos, nomCarte } from '../src/affichage.ts';
-import { changerTheme, choixTheme, initialiserTheme, themeCourant } from '../src/theme.ts';
+import { changerTheme, choixTheme, initialiserTheme, themeCourant, effetsPixelActifs } from '../src/theme.ts';
 
 // Un DOM minimal : on vérifie les données affichées, sans dépendance de navigateur.
 class ElementTest {
@@ -18,8 +18,9 @@ class ElementTest {
   get texte(): string { return this.enfants.map(x => typeof x === 'string' ? x : x.texte).join(''); }
 }
 
-test('la bascule des trois apparences conserve les données des 108 cartes', (t) => {
+test('la bascule des quatre apparences conserve les données des 108 cartes', (t) => {
   const boutons: ElementTest[] = [];
+  const effets: ElementTest[] = [];
   const racine = new ElementTest('html');
   const valeurs = new Map<string, string>([['rami-place', 'jeton de partie'], ['rami-theme', 'arcane']]);
   const simuler = (nom: string, valeur: unknown) => {
@@ -34,6 +35,7 @@ test('la bascule des trois apparences conserve les données des 108 cartes', (t)
     documentElement: racine,
     createElement: (nom: string) => new ElementTest(nom),
     querySelectorAll: (s: string) => {
+      if (s === '[data-effets-pixel]') return effets;
       assert.equal(s, '[data-choix-theme]');
       return boutons;
     },
@@ -46,8 +48,8 @@ test('la bascule des trois apparences conserve les données des 108 cartes', (t)
   assert.equal(themeCourant(), 'arcane');
   const selecteur = choixTheme() as unknown as ElementTest;
   boutons.push(...(selecteur.enfants[1] as ElementTest).enfants as ElementTest[]);
-  assert.deepEqual(boutons.map(x => x.texte), ['Normal', 'Bled', 'Arcane']);
-  assert.deepEqual(boutons.map(x => x.attributs.get('aria-pressed')), ['false', 'false', 'true']);
+  assert.deepEqual(boutons.map(x => x.texte), ['Normal', 'Bled', 'Arcane', 'Pixel CRT']);
+  assert.deepEqual(boutons.map(x => x.attributs.get('aria-pressed')), ['false', 'false', 'true', 'false']);
 
   const paquet = creerPaquet();
   const elements = paquet.map(c => carte(c) as unknown as ElementTest);
@@ -73,14 +75,27 @@ test('la bascule des trois apparences conserve les données des 108 cartes', (t)
       assert.equal(x.className.includes('rouge'), c.couleur === 'coeur' || c.couleur === 'carreau');
     }
   });
-  for (const [i, theme] of (['normal', 'bled', 'arcane'] as const).entries()) {
+  for (const [i, theme] of (['normal', 'bled', 'arcane', 'pixel'] as const).entries()) {
     boutons[i]!.onclick!();
     assert.equal(themeCourant(), theme);
     assert.equal(valeurs.get('rami-theme'), theme);
     assert.deepEqual(boutons.map(x => x.attributs.get('aria-pressed')),
-      Array.from({length: 3}, (_, j) => String(i === j)));
+      Array.from({length: 4}, (_, j) => String(i === j)));
     assert.deepEqual(instantane(), avant);
   }
+  const toggle = selecteur.enfants[2] as ElementTest;
+  effets.push(toggle);
+  assert.equal(effetsPixelActifs(), true);
+  toggle.onclick!();
+  assert.equal(effetsPixelActifs(), false);
+  assert.equal(toggle.attributs.get('aria-pressed'), 'false');
+  assert.equal(valeurs.get('rami-pixel-motion'), 'off');
+  initialiserTheme();
+  assert.equal(effetsPixelActifs(), false);
+  assert.equal(themeCourant(), 'pixel');
+  assert.deepEqual(instantane(), avant);
+  toggle.onclick!();
+  assert.equal(effetsPixelActifs(), true);
   changerTheme('normal');
   assert.equal(valeurs.get('rami-place'), 'jeton de partie');
   assert.equal((dos() as unknown as ElementTest).dataset.id, undefined);
