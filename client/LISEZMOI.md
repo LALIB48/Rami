@@ -12,7 +12,7 @@ Le navigateur reçoit directement les fichiers `.ts` : le serveur en retire les 
 - `chat.ts` : le chat et les bulles.
 - `connexion.ts` : le lien avec le serveur.
 
-## Apparence Normal / Bled / Arcane / Pixel CRT
+## Apparence Normal / Bled / Arcane / Pixel CRT / Atelier
 
 `theme.ts` garde la préférence locale `rami-theme` et bascule l'attribut
 `data-theme` de la page. Le sélecteur est disponible à l'accueil, dans le
@@ -33,3 +33,15 @@ sans intercepter les événements. La boucle s'arrête hors du thème, hors
 partie, quand l'onglet est masqué, quand les animations CRT sont désactivées
 (préférence locale `rami-pixel-motion`) ou en mode mouvement réduit.
 Les PNG peuvent être régénérés avec `node client/art/pixel.mjs`.
+
+Atelier reprend la direction graphique moderniste : trames optiques,
+arches, encres cobalt et vermillon, boutons rectangulaires et typographie
+sans-serif. Quatre planches de cartes (4 × 4 pour chaque couleur) associent
+les 52 couples rang/couleur à des compositions originales ; le joker et le
+dos occupent les cases 14 et 15 de la planche pique. Les indices en texte
+restent ceux du moteur. Les deux exemplaires d'une même carte ont la même
+face, comme dans les autres thèmes. Le tapis et les planches ont été
+dessinés géométriquement dans `client/art/atelier.py` ;
+ils sont déjà fournis en WebP et le jeu n'a aucune nouvelle dépendance.
+Pour recréer les images à des fins graphiques uniquement, lancer
+`python client/art/atelier.py` avec Pillow et NumPy installés.

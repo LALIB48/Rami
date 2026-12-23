@@ -1,0 +1,188 @@
+/* Atelier — affiche graphique originale, inspirée de l'Op Art.
+   Le décor n'a aucune incidence sur les zones de clic ni sur les règles. */
+html[data-theme="atelier"] {
+  --tapis: #1836b8; --tapis-fonce: #0e247e;
+  --bois: #1836b8; --or: #ffce37; --encre: #15151e; --ivoire: #f5e9d1;
+  --atelier-bleu: #1836b8; --atelier-nuit: #0e247e;
+  --atelier-papier: #f5e9d1; --atelier-rouge: #cd3022;
+  --atelier-doux: #f4e4cc; --atelier-encre: #15151e;
+  color-scheme: light;
+}
+html[data-theme="atelier"] body {
+  background:
+    linear-gradient(90deg, transparent 0 59%, #f5b925 59% 71%, #15151e 71% 76%, transparent 76%) center top / 100% 9% no-repeat,
+    linear-gradient(90deg, #e83c25 0 28%, transparent 28% 71%, #9785da 71% 89%, #15151e 89% 93%, transparent 93%) center bottom / 100% 12px no-repeat,
+    #f5e9d1;
+  color: var(--atelier-encre);
+  font-family: Arial, Helvetica, system-ui, sans-serif;
+}
+html[data-theme="atelier"] :is(h1,h2) { font-family: inherit; font-weight: 850; letter-spacing: -.045em; }
+html[data-theme="atelier"] .accueil {
+  position: relative; border: 0; border-top: 9px solid var(--atelier-encre);
+  border-left: 9px solid var(--atelier-bleu); border-radius: 0;
+  background: var(--atelier-papier); color: var(--atelier-encre);
+  box-shadow: 0 0 0 2px var(--atelier-encre), 12px 12px 0 #e83c25, 0 20px 50px #15151e32;
+}
+html[data-theme="atelier"] body:not(.en-partie) {
+  /* Les bords de l'affiche se prolongent derrière l'accueil. */
+  background: url('/assets/atelier-tapis.webp') center / cover fixed no-repeat #1836b8;
+}
+html[data-theme="atelier"] .accueil h1 { font-size: clamp(29px, 5vw, 42px); text-align: left; }
+html[data-theme="atelier"] .accueil li,
+html[data-theme="atelier"] .membres,
+html[data-theme="atelier"] .membres li,
+html[data-theme="atelier"] .panneau :is(th,td) { border-color: #15151e35; }
+html[data-theme="atelier"] input {
+  color: var(--atelier-encre); background: #fff7e6; border: 1px solid var(--atelier-encre);
+  border-radius: 0;
+}
+html[data-theme="atelier"] input::placeholder { color: #595356; }
+html[data-theme="atelier"] .choix-theme legend { color: #46404b; font-weight: 700; }
+html[data-theme="atelier"] :is(nav,.actions,.accueil,.panneau,.resultat,.scrutin) button,
+html[data-theme="atelier"] .ouvrir {
+  color: var(--atelier-encre); background: var(--atelier-papier);
+  border: 1px solid var(--atelier-encre); border-radius: 0;
+  font-weight: 750; letter-spacing: .015em; text-transform: uppercase;
+  box-shadow: 2px 2px #15151e;
+}
+html[data-theme="atelier"] .options-theme button { font-size: 12px; }
+html[data-theme="atelier"] .options-theme button[aria-pressed="true"] {
+  background: var(--atelier-bleu); color: #fff6e2; border-color: var(--atelier-encre);
+  box-shadow: 2px 2px var(--atelier-encre);
+}
+html[data-theme="atelier"] .accueil .discret { background: transparent; border-color: var(--atelier-encre); box-shadow: none; }
+html[data-theme="atelier"] button.principal:not(:disabled) {
+  color: #fff9ee; background: var(--atelier-rouge) !important;
+  border-color: var(--atelier-encre); box-shadow: 2px 2px var(--atelier-encre);
+}
+html[data-theme="atelier"] :is(nav,.actions,.accueil,.panneau,.resultat,.scrutin) button:not(:disabled):hover,
+html[data-theme="atelier"] .ouvrir:hover { filter: brightness(1.10); }
+html[data-theme="atelier"] :is(.accueil,.panneau) :focus-visible { outline-color: #1836b8; }
+html[data-theme="atelier"] kbd {
+  background: #fff7e6; color: #15151e; border: 1px solid #15151e88; border-radius: 0;
+  text-transform: none; font-family: Arial, Helvetica, sans-serif;
+}
+html[data-theme="atelier"] .tapis {
+  /* Fidèle à la composition validée : arches, rayons, trames et fanion
+     vermillon/jaune, dessinés dans client/art/atelier.py. Ne pas couper les sièges. */
+  border-color: var(--atelier-papier); border-radius: 0;
+  background: url('/assets/atelier-tapis.webp') center / 100% 100% no-repeat var(--atelier-bleu);
+  box-shadow: 0 0 0 2px var(--atelier-encre), 7px 7px 0 #15151e38;
+  color: var(--atelier-papier);
+}
+html[data-theme="atelier"] .devise { visibility: hidden; }
+html[data-theme="atelier"] .pioche small { color: #fff5df; font-weight: 800; text-shadow: 0 1px 3px #0e247e; }
+html[data-theme="atelier"] .plaque {
+  border-radius: 0; background: var(--atelier-papier); color: var(--atelier-encre);
+  border: 1px solid var(--atelier-encre); box-shadow: 3px 3px var(--atelier-encre);
+}
+html[data-theme="atelier"] .plaque strong { font-weight: 850; }
+html[data-theme="atelier"] .plaque small { color: #413b44; }
+html[data-theme="atelier"] .plaque .etat { color: #a8261d; font-weight: 800; }
+html[data-theme="atelier"] .plaque.attendu { box-shadow: 0 0 0 2px var(--or), 4px 4px #15151e; }
+html[data-theme="atelier"] .jeton { background: #15151e; color: var(--atelier-papier); border-radius: 0; }
+html[data-theme="atelier"] .jeton.or { background: var(--or); color: #15151e; }
+html[data-theme="atelier"] .devant {
+  /* Le champ cobalt se prolonge sous la main et devient un bandeau éditorial. */
+  color: var(--atelier-papier); background: #122e9d;
+  border: 2px solid var(--atelier-papier); border-top: 0;
+  border-radius: 0; box-shadow: 0 0 0 2px var(--atelier-encre);
+  padding: 5px 8px 10px;
+}
+html[data-theme="atelier"] .statut span,
+html[data-theme="atelier"] .resultat li small,
+html[data-theme="atelier"] .groupe > button { color: #f5e9d1; }
+html[data-theme="atelier"] .groupe.valable::before { background: #ffce3730; }
+html[data-theme="atelier"] .groupe.valable > button { color: var(--or); }
+html[data-theme="atelier"] .groupe.tenu > button { color: #15151e; }
+html[data-theme="atelier"] .actions button { font-size: 12px; }
+html[data-theme="atelier"] .actions button:disabled {
+  /* Les boutons désactivés sont discernables sans une opacité rendant le
+     texte illisible sur le champ bleu. Les attributs disabled restent ceux du jeu. */
+  background: #0e247e; color: #e6d9c0; border-color: #8c98d0; opacity: .70;
+  box-shadow: none;
+}
+html[data-theme="atelier"] .actions button:disabled kbd { background: #c6c2c6; }
+html[data-theme="atelier"] .plus { border-radius: 0; color: #15151e; }
+html[data-theme="atelier"] .combi > small { border-radius: 0; color: #15151e; }
+
+/* Les planches contiennent uniquement des dessins, jamais des rangs.
+   Les sélecteurs sont peu spécifiques pour laisser la sélection, la défausse
+   offerte et les animations du jeu prendre le dessus. */
+:where(html[data-theme="atelier"]) .carte {
+  background: var(--atelier-papier); color: #15151e;
+  border: 1px solid #d5c6a9; border-radius: calc(var(--l) * .065);
+  font-family: Georgia, "Times New Roman", serif;
+  box-shadow: 0 2px 4px #0a102566;
+  --atelier-planche: url('/assets/atelier-pique.webp');
+  --atelier-x: 0%; --atelier-y: 0%;
+}
+:where(html[data-theme="atelier"]) .carte[data-couleur="coeur"] { --atelier-planche: url('/assets/atelier-coeur.webp'); }
+:where(html[data-theme="atelier"]) .carte[data-couleur="carreau"] { --atelier-planche: url('/assets/atelier-carreau.webp'); }
+:where(html[data-theme="atelier"]) .carte[data-couleur="trefle"] { --atelier-planche: url('/assets/atelier-trefle.webp'); }
+:where(html[data-theme="atelier"]) .carte[data-rang="1"] { --atelier-x: 0.000000%; --atelier-y: 0.000000%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="2"] { --atelier-x: 33.333333%; --atelier-y: 0.000000%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="3"] { --atelier-x: 66.666667%; --atelier-y: 0.000000%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="4"] { --atelier-x: 100.000000%; --atelier-y: 0.000000%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="5"] { --atelier-x: 0.000000%; --atelier-y: 33.333333%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="6"] { --atelier-x: 33.333333%; --atelier-y: 33.333333%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="7"] { --atelier-x: 66.666667%; --atelier-y: 33.333333%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="8"] { --atelier-x: 100.000000%; --atelier-y: 33.333333%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="9"] { --atelier-x: 0.000000%; --atelier-y: 66.666667%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="10"] { --atelier-x: 33.333333%; --atelier-y: 66.666667%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="11"] { --atelier-x: 66.666667%; --atelier-y: 66.666667%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="12"] { --atelier-x: 100.000000%; --atelier-y: 66.666667%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="13"] { --atelier-x: 0.000000%; --atelier-y: 100.000000%; }
+:where(html[data-theme="atelier"]) .carte:not(.dos)::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--atelier-planche) var(--atelier-x) var(--atelier-y) / 400% 400% no-repeat;
+}
+:where(html[data-theme="atelier"]) .carte.rouge { color: #b82019; }
+:where(html[data-theme="atelier"]) .carte b {
+  z-index: 1; padding: 1px 2px; top: 3%; left: 3%; line-height: .96;
+  font-size: .92em; background: #f5e9d1; border-radius: 2px;
+}
+:where(html[data-theme="atelier"]) .carte i { visibility: hidden; }
+:where(html[data-theme="atelier"]) .carte.joker { --atelier-x: 33.333333%; --atelier-y: 100%; color: #15151e; }
+:where(html[data-theme="atelier"]) .carte.joker b small { display: none; }
+:where(html[data-theme="atelier"]) .carte.joker b { font-family: Arial, Helvetica, sans-serif; font-size: .77em; }
+:where(html[data-theme="atelier"]) .main .carte.joker b { font-size: 0; }
+:where(html[data-theme="atelier"]) .main .carte.joker b::before {
+  content: 'JOKER'; font-size: calc(var(--l) * .19); line-height: 1.15;
+}
+:where(html[data-theme="atelier"]) .carte.dos {
+  background: #1836b8 url('/assets/atelier-pique.webp') 66.666667% 100% / 400% 400% no-repeat;
+}
+:where(html[data-theme="atelier"]) .main .nouvelle:not(.choisie) {
+  box-shadow: 0 0 0 2px var(--or), 0 2px 5px #15151e77;
+}
+
+html[data-theme="atelier"] :is(.panneau,.discussion,.scrutin) {
+  border-radius: 0; background: var(--atelier-papier); color: var(--atelier-encre);
+  box-shadow: 0 0 0 2px var(--atelier-encre), 7px 7px #1836b8, 0 18px 48px #0a143966;
+}
+html[data-theme="atelier"] .discussion input { border-top: 1px solid #15151e; }
+html[data-theme="atelier"] :is(.scrutin span,.panneau th,.membres small,.etalage h3 small) { color: #514a52; }
+html[data-theme="atelier"] .fil strong { color: #1836b8; }
+html[data-theme="atelier"] .fil .moi strong { color: #b82019; }
+html[data-theme="atelier"] .fil time { color: #58545d; }
+html[data-theme="atelier"] :is(#message,.bulle) {
+  background: var(--atelier-papier); color: #15151e; border-radius: 0;
+  box-shadow: 2px 2px #15151e, 0 3px 15px #15151e66;
+}
+html[data-theme="atelier"] .cri {
+  color: #ffce37; font-family: Arial, Helvetica, sans-serif; font-weight: 850;
+  text-transform: uppercase; text-shadow: 2px 2px #15151e;
+}
+html[data-theme="atelier"] .eclat:not(.or) { color: #e83c25; }
+@media (max-width: 760px) {
+  html[data-theme="atelier"] .tapis { background-size: cover; background-position: center; }
+  html[data-theme="atelier"] .accueil { padding: 26px 18px; }
+  html[data-theme="atelier"] body.en-partie #chat:not([hidden]) {
+    display: flex; justify-content: flex-end; position: relative; margin-top: -54px; padding: 0 8px 8px;
+  }
+  html[data-theme="atelier"] body.en-partie .ouvrir { position: relative; right: auto; bottom: auto; }
+}
+@media (max-width: 380px) {
+  html[data-theme="atelier"] .accueil .ligne button { padding-inline: 8px; }
+}

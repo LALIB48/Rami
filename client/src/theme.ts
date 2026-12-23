@@ -1,14 +1,14 @@
 // Le thème appartient uniquement au navigateur : il ne fait partie ni du salon ni d'une partie.
 import { el } from './affichage.ts';
 
-const THEMES = { normal: 'Normal', bled: 'Bled', arcane: 'Arcane', pixel: 'Pixel CRT' } as const;
+const THEMES = { normal: 'Normal', bled: 'Bled', arcane: 'Arcane', pixel: 'Pixel CRT', atelier: 'Atelier' } as const;
 export type Theme = keyof typeof THEMES;
 const CLE_THEME = 'rami-theme';
 const CLE_EFFETS = 'rami-pixel-motion';
 type Stockage = Pick<Storage, 'getItem' | 'setItem'>;
 
 export const normaliserTheme = (valeur: string | null): Theme =>
-  valeur === 'bled' || valeur === 'arcane' || valeur === 'pixel' ? valeur : 'normal';
+  valeur === 'bled' || valeur === 'arcane' || valeur === 'pixel' || valeur === 'atelier' ? valeur : 'normal';
 
 export function lireTheme(stockage: Stockage): Theme {
   try { return normaliserTheme(stockage.getItem(CLE_THEME)); } catch { return 'normal'; }

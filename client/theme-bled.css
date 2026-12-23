@@ -1,8 +1,9 @@
 /* Le sélecteur est le seul ajout visuel commun aux thèmes. */
 .choix-theme { margin: 0; padding: 0; border: 0; min-width: 0; }
 .choix-theme legend { margin-bottom: 5px; font-size: 12px; color: #e9c9b4; font-weight: 600; }
-.options-theme { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-.options-theme button { width: 100%; padding-inline: 5px; }
+.options-theme { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; }
+.options-theme button { width: 100%; padding-inline: 5px; grid-column: span 2; }
+.options-theme button:nth-child(n+4) { grid-column: span 3; }
 .options-theme button[aria-pressed="true"] { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); color: #ffe3a6; font-weight: 700; }
 
 /* Toutes les règles du skin sont isolées : le thème Normal continue d'utiliser style.css.
@@ -150,6 +151,8 @@ html[data-theme="bled"] .fil .moi strong { color: #edac91; }
 
 .choix-theme .effets-pixel { display: none; margin-top: 8px; font-size: 12px; }
 html[data-theme="pixel"] .choix-theme .effets-pixel { display: block; }
-@media (max-width: 520px) {
+@media (max-width: 340px) {
   .options-theme { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .options-theme button, .options-theme button:nth-child(n+4) { grid-column: span 1; }
+  .options-theme button:last-child { grid-column: span 2; }
 }
