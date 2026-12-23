@@ -95,6 +95,7 @@ export function creerServeur(secret?: string): { http: Server; salons: Map<strin
         else if (m.type === 'chat') place.salon.ecrire(place.id, m.texte);
         else if (m.type === 'ajouterBot') place.salon.ajouterBot(place.id);
         else if (m.type === 'exclure') place.salon.exclure(place.id, m.id);
+        else if (m.type === 'veto') place.salon.veto(place.id);
         else if (m.type === 'dams') place.salon.dams(place.id, m.oui);
         else if (m.type === 'coup') place.salon.coup(place.id, m.coup);
         else place.salon.mancheSuivante(place.id);

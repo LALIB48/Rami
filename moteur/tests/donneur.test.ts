@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { creerPartie, mancheSuivante, retirerJoueur, ErreurRegle, jouer, vuePour, type Coup, type Partie } from '../src/index.ts';
-import { PIOCHER, RAMASSER, enchainer, graine, ids, prendre, taller } from './outils.ts';
+import { ajouterJoueur, creerPartie, mancheSuivante, mettreVeto, motifVeto, rejouerManche, retirerJoueur, ErreurRegle, jouer, vuePour, type Coup, type Partie } from '../src/index.ts';
+import { PIOCHER, RAMASSER, cartes, enchainer, graine, ids, prendre, taller } from './outils.ts';
 
 const refuse = (p: Partie, [qui, coup]: [string, Coup], motif: RegExp) =>
   assert.throws(() => jouer(p, qui, coup, graine(1)), (e) => e instanceof ErreurRegle && motif.test(e.message));
@@ -126,4 +126,54 @@ test('retirer celui dont la carte était à ramasser retire aussi l’offre', ()
 test('à deux, retirer l’autre donne la victoire', () => {
   const p = creerPartie([{ id: 'A', nom: 'A' }, { id: 'B', nom: 'B' }], 1000, () => 0);
   assert.equal(retirer(p, 'B').vainqueur, 'A');
+});
+
+// --- Rejouer la manche, veto ---
+
+test('rejouer la manche garde le donneur et les scores, et fait entrer les arrivants', () => {
+  let p = distribuee();
+  p.joueurs[1]!.score = 320;
+  p = ajouterJoueur(enchainer(p, jeterUne(p, 'A'), ['B', PIOCHER]), { id: 'N', nom: 'N' });
+  const q = rejouerManche(p, graine(8));
+  assert.equal(q.donneur, 'A');
+  assert.deepEqual(q.manche.places.map((x) => [x.id, x.main.length]), [['A', 15], ['B', 14], ['C', 14], ['D', 14], ['N', 14]]);
+  assert.deepEqual(q.joueurs.map((j) => j.score), [0, 320, 0, 0, 320]);
+  assert.equal(q.manche.attendDonneur, true);
+  p.manche.resultat = { gagnant: 'A', double: false, points: {} };
+  assert.throws(() => rejouerManche(p, graine(8)), /finie/);
+});
+
+test('veto : trois doubles et un joker, ou quatre jokers', () => {
+  const motif = (t: string) => motifVeto(cartes(t));
+  assert.equal(motif('2p 2p 5c 5c Rk Rk JK 3t'), 'doubles');
+  assert.equal(motif('2p 2p 5c 5c Rk Rk 3t'), null); // pas de joker
+  assert.equal(motif('2p 2p 5c 5c Rk Rt JK'), null); // deux doubles seulement
+  assert.equal(motif('2p 2c 5c 5k Rk Rt JK JK'), null); // même valeur, pas même couleur
+  assert.equal(motif('JK JK JK JK 3t'), 'jokers');
+  assert.equal(motif('JK JK JK 3t'), null);
+});
+
+test('le veto redistribue, seulement avant son premier coup', () => {
+  const donner = (p: Partie, id: string, texte: string) => {
+    p.manche.places.find((x) => x.id === id)!.main = cartes(texte);
+  };
+  const main14 = '2p 2p 5c 5c Rk Rk JK 3t 4t 9t 7p 8c Vk Dp';
+  let p = distribuee();
+  donner(p, 'C', main14);
+  assert.equal(vuePour(p, 'C').veto, 'doubles');
+  assert.equal(vuePour(p, 'B').veto, null);
+  assert.throws(() => mettreVeto(p, 'B', graine(2)), /veto/);
+  assert.equal(mettreVeto(p, 'C', graine(2)).manche.pioche.length, 108 - 57);
+  // Les autres ont commencé, pas lui : il peut encore. Une fois sa carte prise, c'est trop tard.
+  p = enchainer(p, jeterUne(p, 'A'), ['B', PIOCHER]);
+  assert.equal(vuePour(p, 'C').veto, 'doubles');
+  p = enchainer(p, ['C', PIOCHER]);
+  assert.equal(vuePour(p, 'C').veto, null);
+  // Le donneur : jusqu'à sa première carte jetée
+  let q = distribuee();
+  donner(q, 'A', `${main14} 6k`);
+  assert.equal(vuePour(q, 'A').veto, 'doubles');
+  q.manche.places[0]!.carteDuTour = main(q, 'A')[0]!.id;
+  q = enchainer(q, ['A', { type: 'jeter', carte: main(q, 'A').at(-1)!.id }]);
+  assert.equal(vuePour(q, 'A').veto, null);
 });

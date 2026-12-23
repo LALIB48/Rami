@@ -8,7 +8,7 @@
 import { melanger, type Carte, type Hasard } from './cartes.ts';
 import { completer, compter, echangerJoker, estLibre, lireCombinaison } from './combinaisons.ts';
 import { ErreurRegle } from './erreur.ts';
-import type { Manche, Partie, Place } from './partie.ts';
+import { rejouerManche, type Manche, type Partie, type Place } from './partie.ts';
 import { cloreManche, designerVainqueur } from './score.ts';
 
 export const SEUIL = 71;
@@ -276,6 +276,32 @@ function jeter(partie: Partie, place: Place, position: number, id: string): void
   // S'il a déjà pioché, ou s'il lui reste sa carte du tour précédent, c'est perdu.
   const apres = suivant(m, position);
   if (m.prochain === apres && m.places[apres]!.carteDuTour === null) m.offre = carte.id;
+}
+
+// --- Veto ---
+
+export type Veto = 'doubles' | 'jokers';
+
+/** Ce qui permet de refuser une main : quatre jokers, ou un joker et trois paires de cartes identiques. */
+export function motifVeto(main: readonly Carte[]): Veto | null {
+  const jokers = main.filter((c) => c.joker).length;
+  if (jokers === 4) return 'jokers';
+  const simples = new Set(main.map((c) => (c.joker ? '' : `${c.couleur}${c.rang}`)).filter(Boolean));
+  const doubles = main.length - jokers - simples.size;
+  return jokers && doubles >= 3 ? 'doubles' : null;
+}
+
+/** Le veto possible pour ce joueur. Il se joue sur la main distribuée, donc avant son premier coup. */
+export function vetoPossible(m: Manche, place: Place): Veto | null {
+  const intacte = place.prises === 0 || (m.attendDonneur && m.places[0] === place);
+  return !m.resultat && intacte ? motifVeto(place.main) : null;
+}
+
+/** Un joueur refuse sa main : la manche est rejouée, sans vote. */
+export function mettreVeto(partie: Partie, id: string, hasard: Hasard): Partie {
+  const place = partie.manche.places.find((p) => p.id === id);
+  exiger(place && vetoPossible(partie.manche, place), 'Tu ne peux pas mettre de veto.');
+  return rejouerManche(partie, hasard);
 }
 
 // --- Retirer un joueur ---

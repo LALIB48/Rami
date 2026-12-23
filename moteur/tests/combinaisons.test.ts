@@ -75,7 +75,6 @@ test('récupérer un joker exige la carte exacte', () => {
   assert.equal(echangerJoker(suivi, cartes('Ak')[0]!), null);
   assert.equal(echangerJoker(suivi, cartes('4c')[0]!), null);
   assert.ok(echangerJoker(lire('Dt Rt JK')!, cartes('At')[0]!));
-  assert.equal(echangerJoker(lire('Rp Rc JK')!, cartes('Rp')[0]!), null);
 });
 
 test('un joker complète toute combinaison posée qui n’en a pas déjà un', () => {
@@ -91,4 +90,18 @@ test('un joker complète toute combinaison posée qui n’en a pas déjà un', (
 test('un joker posé sur quatre cartes de même valeur ne remplace rien : personne ne peut le reprendre', () => {
   const c = completer(lire('Rp Rc Rk Rt')!, cartes('JK'))!;
   for (const t of ['Rp', 'Rc', 'Rk', 'Rt']) assert.equal(echangerJoker(c, cartes(t)[0]!), null);
+});
+
+test('tiercé avec joker : la 3e carte s’ajoute, la 4e reprend le joker', () => {
+  for (const [troisieme, quatrieme] of [['8k', '8t'], ['8t', '8k']] as const) {
+    const depart = lire('8p 8c JK')!;
+    assert.equal(echangerJoker(depart, cartes(troisieme)[0]!), null);
+    const plein = completer(depart, cartes(troisieme))!;
+    assert.equal(plein.cartes.length, 4);
+    assert.equal(completer(plein, cartes(quatrieme)), null);
+    const pris = echangerJoker(plein, cartes(quatrieme)[0]!)!;
+    assert.equal(pris.joker.joker, true);
+    assert.ok(pris.combinaison.cartes.every((c) => !c.joker));
+  }
+  assert.equal(completer(lire('8p 8c JK')!, cartes('8p')), null); // couleur déjà là
 });

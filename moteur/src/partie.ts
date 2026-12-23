@@ -123,11 +123,24 @@ export function ajouterJoueur(partie: Partie, nouveau: { id: string; nom: string
 export function mancheSuivante(partie: Partie, hasard: Hasard): Partie {
   if (!partie.manche.resultat) throw new ErreurRegle("La manche n'est pas finie.");
   if (partie.vainqueur) throw new ErreurRegle('La partie est finie.');
+  const ids = partie.joueurs.map((j) => j.id);
+  return redistribuer(partie, ids.indexOf(partie.donneur) + 1, hasard);
+}
+
+/** Annule la manche en cours et redistribue : même donneur, mêmes scores. La manche ne compte pas. */
+export function rejouerManche(partie: Partie, hasard: Hasard): Partie {
+  if (partie.manche.resultat) throw new ErreurRegle('La manche est déjà finie.');
+  const donneur = partie.manche.places[0]!.id;
+  return redistribuer(partie, partie.joueurs.findIndex((j) => j.id === donneur), hasard);
+}
+
+/** Nouvelle distribution. Le premier joueur encore en jeu à partir du rang `debut` est le donneur. */
+function redistribuer(partie: Partie, debut: number, hasard: Hasard): Partie {
   // Les nouveaux entrent en jeu. La manche qu'ils ont attendue a pu faire monter le plus haut score.
   const pire = pireScore(partie.joueurs);
   const joueurs = partie.joueurs.map((j) => (j.attend ? { ...j, score: pire, attend: false } : { ...j }));
   const ids = joueurs.map((j) => j.id);
-  const ordre = aPartirDe(ids, (ids.indexOf(partie.donneur) + 1) % ids.length)
+  const ordre = aPartirDe(ids, debut % ids.length)
     .filter((id) => !joueurs.find((j) => j.id === id)!.elimine);
   return { ...structuredClone(partie), joueurs, donneur: ordre[0]!, manche: distribuer(ordre, hasard) };
 }

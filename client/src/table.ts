@@ -2,7 +2,7 @@
 
 import { compter, estLibre, lireCombinaison, points, type Vue, type VueJoueur } from '../../moteur/src/index.ts';
 import { bouton, carte, desordre, dos, duree, el } from './affichage.ts';
-import { agir, aPoser, carteDe, cartesDe, completerTable, dams, dire, exclure, jeu, lancer, pourFinir, type Etat, type Panneau } from './jeu.ts';
+import { agir, aPoser, carteDe, cartesDe, chercherCibles, completerTable, coup, dams, dire, exclure, jeu, lancer, pourFinir, type Etat, type Panneau } from './jeu.ts';
 import { NB_CARTES, type Action } from './raccourcis.ts';
 
 /** Où s'assoient les autres, de gauche à droite. Le nombre est en % de la largeur. */
@@ -24,11 +24,11 @@ export function table(e: Etat, v: Vue): Node[] {
   const places = PLACES[autres.length]!;
   const ouvrir = (p: Panneau) => () => { jeu.panneau = p; jeu.dessiner(); };
   return [
-    el('nav', { className: 'gauche' }, !v.vainqueur && bouton('Dams', () => agir('dams'), !e.vote, '', jeu.raccourcis.nom('dams')),
+    el('nav', { className: 'gauche' }, !v.resultat && bouton('Dams', () => agir('dams'), !e.vote, '', jeu.raccourcis.nom('dams')),
       bouton('Temps', ouvrir('temps'), true, '', jeu.raccourcis.nom('temps'))),
     el('nav', {}, bouton('Défausses', ouvrir('defausses'), true, '', jeu.raccourcis.nom('defausses')),
       bouton('Touches', ouvrir('raccourcis')), bouton('Salon', ouvrir('salon'))),
-    e.vote && scrutin(e, e.vote),
+    e.vote ? scrutin(e, e.vote) : v.veto && jeu.mainGardee !== e.donne && proposerVeto(e, v),
     el('div', { className: `tapis ${places.includes('gauche') ? 'cotes' : ''}` },
       el('div', { className: 'sieges' }, ...autres.map((j, k) => siege(e, v, j, places[k]!))),
       centre(v),
@@ -40,11 +40,20 @@ export function table(e: Etat, v: Vue): Node[] {
   ].filter((x): x is HTMLElement => !!x);
 }
 
-/** Le vote « Dams » pour recommencer la partie. */
+/** Ma main distribuée me donne droit à un veto : à moi de choisir. */
+function proposerVeto(e: Etat, v: Vue): HTMLElement {
+  return el('div', { className: 'scrutin', role: 'alertdialog' },
+    el('strong', {}, v.veto === 'jokers' ? 'Quatre jokers !' : 'Trois doubles et un joker !'),
+    el('span', {}, 'Tu peux mettre un veto et faire rejouer la manche, tant que tu n’as pas joué.'),
+    action('veto', 'Veto', true, 'principal'),
+    bouton('Garder ma main', () => { jeu.mainGardee = e.donne; jeu.dessiner(); }));
+}
+
+/** Le vote « Dams » pour rejouer la manche. */
 function scrutin(e: Etat, vote: NonNullable<Etat['vote']>): HTMLElement {
   const noms = (ids: string[]) => ids.map((id) => e.membres.find((m) => m.id === id)?.nom).join(', ');
   return el('div', { className: 'scrutin', role: 'alertdialog' },
-    el('strong', {}, 'Dams ! On recommence la partie à zéro ?'),
+    el('strong', {}, 'Dams ! On rejoue la manche ? Les scores ne bougent pas.'),
     el('span', {}, `Oui : ${noms(vote.oui)}. On attend ${noms(vote.attendus)}.`),
     vote.attendus.includes(jeu.moi) && bouton('Oui', () => dams(), true, 'principal', jeu.raccourcis.nom('dams')),
     bouton(vote.attendus.includes(jeu.moi) ? 'Non' : 'Annuler', () => dams(false)));
@@ -115,9 +124,13 @@ function centre(v: Vue): HTMLElement {
   paquet.dataset.zone = 'pioche';
 
   const visee = jeu.cibles?.liste[jeu.cibles.i];
+  // Ce que la sélection peut compléter est mis en avant, avec un « + » de chaque côté s'il y a le choix.
+  const aTalle = !!v.joueurs.find((j) => j.id === jeu.moi)?.aTalle;
+  const possibles = aTalle && v.carteDuTour && !v.resultat ? chercherCibles(v) : [];
   const nb = v.table.reduce((n, c) => n + c.cartes.length, 0);
   const posees = v.table.map((c, i) => {
-    const b = el('button', { type: 'button', className: `combi ${visee?.combinaison === i ? 'visee' : ''}` },
+    const ici = possibles.filter((p) => p.combinaison === i);
+    const b = el('button', { type: 'button', className: `combi ${visee?.combinaison === i ? 'visee' : ''} ${ici.length ? 'possible' : ''}` },
       el('span', {}, ...c.cartes.map((x) => carte(x))), visee?.combinaison === i && el('small', {}, visee.cote));
     b.onclick = (ev) => { // un joker se pose à gauche ou à droite selon le côté cliqué
       const cadre = b.getBoundingClientRect();
@@ -126,7 +139,14 @@ function centre(v: Vue): HTMLElement {
       completerTable(v, { combinaison: i, aGauche: ev.clientX < cadre.left + cadre.width / 2 });
       jeu.dessiner();
     };
-    return b;
+    if (ici.length < 2) return b;
+    const [gauche, droite] = ici.map((p) => {
+      const plus = bouton('+', () => { jeu.cibles = null; coup(p.coup); }, true, 'plus');
+      plus.title = `Poser ${p.cote.toLowerCase()}`;
+      plus.setAttribute('aria-label', plus.title);
+      return plus;
+    });
+    return el('div', { className: 'encadree' }, gauche, b, droite);
   });
   return el('div', { className: 'centre' }, paquet,
     el('div', { className: `posees ${nb > 48 ? 'minuscules' : nb > 26 ? 'petites' : ''}` },

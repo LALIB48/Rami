@@ -3,7 +3,7 @@
 import type { Carte } from './cartes.ts';
 import type { Combinaison } from './combinaisons.ts';
 import type { Partie, Resultat } from './partie.ts';
-import { carteOfferte, pasEncoreJete, peutPrendre, peutRamasser } from './tour.ts';
+import { carteOfferte, pasEncoreJete, peutPrendre, peutRamasser, vetoPossible, type Veto } from './tour.ts';
 
 export type VueJoueur = {
   id: string; nom: string; score: number; elimine: boolean; attend?: boolean;
@@ -26,6 +26,8 @@ export type Vue = {
   offreDuDonneur: boolean;
   /** Ids des joueurs qui doivent encore jeter avant que je puisse finir. */
   avantMoi: string[];
+  /** La raison pour laquelle je peux refuser ma main et faire redistribuer, ou null. */
+  veto: Veto | null;
   donneur: string;
   /** La carte que le prochain joueur peut ramasser, visible de tous. */
   offre: Carte | null;
@@ -59,6 +61,7 @@ export function vuePour(partie: Partie, joueur: string): Vue {
     peutRamasser: !!moi && peutRamasser(m, moi),
     offreDuDonneur: !!moi && moi.prises === 0 && peutRamasser(m, moi),
     avantMoi: moi && moi.carteDuTour !== null ? pasEncoreJete(m, moi).map((p) => p.id) : [],
+    veto: moi ? vetoPossible(m, moi) : null,
     donneur: partie.donneur,
     offre: m.places.flatMap((p) => p.defausse).find((c) => c.id === offerte) ?? null,
     prochain: m.places[m.attendDonneur ? 0 : m.prochain]!.id,

@@ -26,6 +26,8 @@ export const jeu = {
   panneau: null as Panneau | null,
   /** Quand la sélection peut aller à plusieurs endroits : les choix, et celui qui est montré. */
   cibles: null as { liste: Cible[]; i: number } | null,
+  /** La distribution pour laquelle j'ai choisi de garder ma main malgré un veto possible. */
+  mainGardee: -1,
   /** Remplacé par main.ts. */
   dessiner: () => {},
 };
@@ -44,12 +46,12 @@ export function afficher(texte: string): void {
   zoneMessage.textContent = texte;
 }
 
-const coup = (c: Coup) => envoyer({ type: 'coup', coup: c });
+export const coup = (c: Coup) => envoyer({ type: 'coup', coup: c });
 export const lancer = () => envoyer({ type: 'lancer', limite: Number(jeu.limite) });
 
-/** Propose de recommencer la partie, ou vote oui si un vote est ouvert. */
+/** Propose de rejouer la manche, ou vote oui si un vote est ouvert. */
 export function dams(oui = true): void {
-  if (!jeu.etat?.vue?.vainqueur) envoyer({ type: 'dams', oui });
+  if (!jeu.etat?.vue?.resultat) envoyer({ type: 'dams', oui });
 }
 
 /** L'hôte retire un joueur, après confirmation. */
@@ -116,7 +118,8 @@ export function pourFinir(v: Vue): { combinaisons: string[][]; carte: string } |
   return { combinaisons: groupes.map((g) => g.ids), carte };
 }
 
-function chercherCibles(v: Vue): Cible[] {
+/** Là où la sélection peut aller sur la table, avec le coup correspondant. */
+export function chercherCibles(v: Vue): Cible[] {
   const cartes = cartesDe(jeu.rangement.visees());
   const ids = cartes.map((c) => c.id);
   return v.table.flatMap((c, combinaison): Cible[] => {
@@ -179,6 +182,7 @@ export function agir(action: Action): void {
     return jeu.dessiner();
   }
   if (action === 'dams') return dams();
+  if (action === 'veto') return v.veto ? envoyer({ type: 'veto' }) : dire('Veto : il faut trois doubles et un joker, ou quatre jokers, avant de jouer.');
   if (v.resultat) {
     if (action === 'suite' && !v.vainqueur) envoyer({ type: 'mancheSuivante' });
     return;

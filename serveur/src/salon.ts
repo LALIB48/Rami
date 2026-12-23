@@ -1,8 +1,9 @@
 // Un salon : ses membres, et la partie qu'ils jouent. Aucun réseau ici, ce qui le rend testable.
 
 import { randomInt, randomUUID } from 'node:crypto';
+import { Ambiance } from '../../bots/src/ambiance.ts';
 import { decider } from '../../bots/src/bot.ts';
-import { ajouterJoueur, creerPartie, ErreurRegle, jouer, JOUEURS_MAX, mancheSuivante, retirerJoueur, vuePour, type Coup, type Partie } from '../../moteur/src/index.ts';
+import { ajouterJoueur, creerPartie, ErreurRegle, jouer, JOUEURS_MAX, mancheSuivante, mettreVeto, rejouerManche, retirerJoueur, vuePour, type Coup, type Partie } from '../../moteur/src/index.ts';
 import { finirTour, nouveauChrono, pointer, type Chrono } from './chrono.ts';
 import type { MessageChat, MessageServeur } from './protocole.ts';
 import type { Coffre } from './sauvegarde.ts';
@@ -15,7 +16,9 @@ const present = (m: Membre) => !!m.bot || m.connexion !== null;
 
 const NOMS_BOTS = ['Momo', 'Zineb', 'Hicham', 'Salma', 'Driss', 'Ghita'];
 /** Le rythme des bots, en millisecondes. Les tests l'accélèrent. */
-export const RYTHME = { min: 1000, max: 3000, suite: 900, distribution: 3500 };
+export const RYTHME = { min: 2500, max: 4500, suite: 2200, distribution: 3500 };
+/** Un vote auquel il manque des réponses s'annule au bout de ce temps. */
+const DUREE_VOTE = 30_000;
 
 /** Ce qu'il faut garder d'un salon pour le reprendre plus tard. */
 type Copie = {
@@ -50,8 +53,20 @@ export class Salon {
   #minuteries = new Map<string, NodeJS.Timeout>();
   /** Les bots ne jouent pas avant que les cartes soient distribuées à l'écran. */
   #finDistribution = 0;
-  /** Ids de ceux qui ont voté oui pour recommencer ; null s'il n'y a pas de vote. */
+  /** Ids de ceux qui ont voté oui pour rejouer la manche ; null s'il n'y a pas de vote. */
   #vote: Set<string> | null = null;
+  #finVote: NodeJS.Timeout | undefined;
+  #ambiance = new Ambiance({
+    bots: () => this.membres.filter((m) => m.bot),
+    nom: (id) => this.membres.find((m) => m.id === id)?.nom ?? '',
+    vue: (id) => this.partie && vuePour(this.partie, id),
+    ecoute: () => this.hote !== null,
+    ecrire: (id, texte) => this.#publier(id, texte),
+    donne: () => this.#donne,
+    voteOuvert: () => this.#vote !== null,
+    dams: (id, oui) => this.dams(id, oui),
+    veto: (id) => this.veto(id),
+  });
 
   constructor(code: string, coffre: Coffre) {
     this.code = code;
@@ -145,6 +160,7 @@ export class Salon {
   /** Prépare le prochain coup de chaque bot dont c'est le tour. Sans humain connecté, tout s'arrête. */
   #reveillerBots(): void {
     const m = this.partie?.manche;
+    if (this.#botsHesitent()) return; // ils répondent d'abord au vote
     for (const { id, bot } of this.membres) {
       const place = bot && this.hote && m && !m.resultat ? m.places.find((p) => p.id === id) : undefined;
       const aFaire = place && (place.carteDuTour !== null || vuePour(this.partie!, id).peutPiocher);
@@ -163,7 +179,7 @@ export class Salon {
 
   #jouerBot(id: string): void {
     this.#minuteries.delete(id);
-    if (!this.partie) return;
+    if (!this.partie || this.#botsHesitent()) return;
     const coup = decider(vuePour(this.partie, id), id);
     if (!coup) return; // il attend les autres : le prochain changement le réveillera
     try {
@@ -185,6 +201,7 @@ export class Salon {
     this.partie = ajouterJoueur(this.partie, { id, nom });
     this.#avancer();
     this.#annoncer(`${nom} arrive avec ${this.partie.joueurs.at(-1)!.score} points et jouera à la prochaine manche.`);
+    this.#ambiance.reagir({ qui: id, autres: 'arrivee', chance: .6 });
     return true;
   }
 
@@ -203,7 +220,7 @@ export class Salon {
 
   lancer(id: string, limite: number): void {
     if (id !== this.hote) throw new ErreurRegle("Seul l'hôte peut lancer la partie.");
-    if (this.partie && !this.partie.vainqueur) throw new ErreurRegle('Partie en cours : il faut un vote pour recommencer.');
+    if (this.partie && !this.partie.vainqueur) throw new ErreurRegle('Une partie est déjà en cours.');
     this.#commencer(limite);
   }
 
@@ -213,10 +230,24 @@ export class Salon {
     this.partie = creerPartie(presents, limite, hasard);
     this.#chrono = nouveauChrono(Date.now());
     this.membres = presents;
-    this.#vote = null;
+    this.#distribuee();
+  }
+
+  /** Les cartes viennent d'être distribuées. */
+  #distribuee(): void {
+    this.#fermerVote();
     this.#finDistribution = Date.now() + RYTHME.distribution;
     this.#donne++;
     this.#avancer();
+    this.#ambiance.regarderMain(RYTHME.distribution);
+  }
+
+  /** Remplace la manche en cours par une autre, qu'elle soit finie ou annulée. */
+  #nouvelleManche(suite: Partie): void {
+    pointer(this.#chrono, this.partie!, Date.now());
+    for (const t of Object.values(this.#chrono.joueurs)) t.enCours = 0; // tours coupés
+    this.partie = suite;
+    this.#distribuee();
   }
 
   /** L'hôte retire quelqu'un, présent ou non. La partie continue sans lui. */
@@ -236,22 +267,70 @@ export class Salon {
     this.#annoncer(`${membre.nom} a été retiré de la partie.`);
   }
 
-  /** « Dams » : le premier oui ouvre le vote, un non l'annule, et le dernier oui recommence la partie. */
+  // --- Dams et veto : la manche est rejouée, les scores ne bougent pas ---
+
+  /** Ceux qui votent : les joueurs de la manche qui sont là, bots compris. */
+  #votants(): Membre[] {
+    return this.membres.filter((m) => present(m) && this.partie?.manche.places.some((p) => p.id === m.id));
+  }
+
+  /** Vrai tant qu'un bot n'a pas répondu au vote en cours. */
+  #botsHesitent(): boolean {
+    return this.#vote !== null && this.#votants().some((m) => m.bot && !this.#vote!.has(m.id));
+  }
+
+  #fermerVote(): void {
+    this.#vote = null;
+    clearTimeout(this.#finVote);
+  }
+
+  /** Le premier oui ouvre le vote, un non l'annule, et le dernier oui fait rejouer la manche. */
   dams(id: string, oui: boolean): void {
-    if (!this.partie || this.partie.vainqueur) throw new ErreurRegle("Il n'y a pas de partie à recommencer.");
-    const nom = this.membres.find((m) => m.id === id)?.nom;
-    if (!nom) throw new ErreurRegle('Tu ne fais plus partie de ce salon.');
+    if (!this.partie || this.partie.manche.resultat) throw new ErreurRegle("Il n'y a pas de manche à rejouer.");
+    const votant = this.#votants().find((m) => m.id === id);
+    if (!votant) throw new ErreurRegle('Seuls ceux qui jouent la manche peuvent voter.');
     if (!oui) {
       if (!this.#vote) return;
-      this.#vote = null;
+      this.#fermerVote();
       this.diffuser();
-      return this.#annoncer(`${nom} a voté non : la partie continue.`);
+      this.#annoncer(`${votant.nom} a voté non : la manche continue.`);
+      return this.#ambiance.reagir({ qui: id, autres: 'damsRefuse', chance: .5 });
     }
-    if (this.membres.filter(present).length < 2) throw new ErreurRegle('Il faut être au moins deux pour recommencer.');
+    const nouveau = !this.#vote;
     this.#vote ??= new Set();
     this.#vote.add(id);
-    if (!this.#depouiller()) this.diffuser();
+    if (this.#depouiller()) return;
+    if (nouveau) {
+      this.#ambiance.voter(this.#votants().map((m) => m.id).filter((x) => x !== id));
+      this.#finVote = setTimeout(() => {
+        this.#fermerVote();
+        this.diffuser();
+        this.#annoncer('Tout le monde n’a pas répondu au Dams : la manche continue.');
+      }, DUREE_VOTE).unref();
+    }
+    this.diffuser();
   }
+
+  /** Rejoue la manche si tous les votants ont dit oui. Rend vrai si c'est le cas. */
+  #depouiller(): boolean {
+    if (!this.partie || !this.#vote || !this.hote) return false;
+    if (!this.#votants().every((m) => this.#vote!.has(m.id))) return false;
+    this.#nouvelleManche(rejouerManche(this.partie, hasard));
+    this.#annoncer('Dams ! On rejoue la manche, les scores ne bougent pas.');
+    this.#ambiance.reagir({ autres: 'damsAccepte', chance: .6 });
+    return true;
+  }
+
+  veto(id: string): void {
+    const motif = this.partie && vuePour(this.partie, id).veto;
+    if (!motif) throw new ErreurRegle('Tu ne peux pas mettre de veto.');
+    const nom = this.membres.find((m) => m.id === id)?.nom;
+    this.#nouvelleManche(mettreVeto(this.partie!, id, hasard));
+    this.#annoncer(`Veto de ${nom} (${motif === 'jokers' ? 'quatre jokers' : 'trois doubles et un joker'}) : on rejoue la manche.`);
+    this.#ambiance.reagir({ qui: id, autres: 'veto', chance: .7 });
+  }
+
+  // --- Chat ---
 
   ecrire(id: string, brut: string): void {
     const membre = this.membres.find((m) => m.id === id);
@@ -261,19 +340,16 @@ export class Salon {
     if (this.#chat.filter((m) => m.de === id && quand - m.quand < FENETRE).length >= RAFALE) {
       throw new ErreurRegle('Doucement sur le chat, attends quelques secondes.');
     }
-    const message: MessageChat = { de: id, nom: membre.nom, texte, quand };
-    this.#chat = [...this.#chat, message].slice(-FIL);
-    for (const m of this.membres) m.connexion?.envoyer({ type: 'chat', messages: [message], historique: false });
+    this.#publier(id, texte);
+    this.#ambiance.entendre(id, texte);
   }
 
-  /** Recommence si tous les connectés ont voté oui. Rend vrai si c'est le cas. */
-  #depouiller(): boolean {
-    const votants = this.membres.filter((m) => m.connexion); // les bots suivent
-    if (!this.partie || !this.#vote || !votants.length || this.membres.filter(present).length < 2) return false;
-    if (!votants.every((m) => this.#vote!.has(m.id))) return false;
-    this.#commencer(this.partie.limite);
-    this.#annoncer('Tout le monde a voté oui : on recommence à zéro.');
-    return true;
+  #publier(id: string, texte: string): void {
+    const membre = this.membres.find((m) => m.id === id);
+    if (!membre) return;
+    const message: MessageChat = { de: id, nom: membre.nom, texte, quand: Date.now() };
+    this.#chat = [...this.#chat, message].slice(-FIL);
+    for (const m of this.membres) m.connexion?.envoyer({ type: 'chat', messages: [message], historique: false });
   }
 
   coup(id: string, coup: Coup): void {
@@ -283,25 +359,53 @@ export class Salon {
     pointer(this.#chrono, avant, Date.now());
     if (coup.type === 'jeter' || coup.type === 'finir') finirTour(this.#chrono, id);
     this.#avancer();
+    this.#commenter(avant, id, coup);
+  }
+
+  /** Dit aux bots ce qui vient de se passer, pour qu'ils réagissent. */
+  #commenter(avant: Partie, qui: string, coup: Coup): void {
+    const a = this.#ambiance;
+    const apres = this.partie!;
+    const { resultat } = apres.manche;
+    const total = apres.manche.record;
+    if (resultat) {
+      this.#fermerVote();
+      if (apres.vainqueur) return a.reagir({ qui: apres.vainqueur, moi: 'jeGagne', autres: 'ilFinit', chance: 1, important: true });
+      if (!resultat.gagnant) return a.reagir({ autres: 'mancheNulle', chance: 1, important: true });
+      a.reagir({ qui, moi: 'jeFinis', autres: resultat.double ? 'finDouble' : 'ilFinit', chance: .95, important: true });
+      const elimine = apres.joueurs.find((j) => j.elimine && !avant.joueurs.find((x) => x.id === j.id)!.elimine);
+      if (elimine) a.reagir({ qui: elimine.id, moi: 'jeSuisElimine', chance: 1, important: true });
+    } else if (coup.type === 'taller' && total !== avant.manche.record) a.reagir({ qui, moi: 'jeTalle', autres: 'ilTalle', total, chance: .75 });
+    else if (coup.type === 'echangerJoker') a.reagir({ qui, moi: 'jokerPris', autres: 'jokerPris', chance: .5 });
+    else if (coup.type === 'ramasser') {
+      const jeteur = avant.manche.places.find((p) => p.defausse.some((c) => c.id === avant.manche.offre));
+      if (jeteur) a.reagir({ qui: jeteur.id, moi: 'onMeRamasse', chance: .5 });
+    } else if (coup.type === 'jeter') {
+      const carte = avant.manche.places.find((p) => p.id === qui)!.main.find((c) => c.id === coup.carte);
+      if (carte?.joker) a.reagir({ qui, autres: 'jokerJete', chance: .8 });
+    }
   }
 
   mancheSuivante(id: string): void {
     if (!this.partie?.joueurs.some((j) => j.id === id)) throw new ErreurRegle('Tu ne joues pas cette partie.');
-    const avant = this.partie;
-    this.partie = mancheSuivante(avant, hasard);
-    this.#finDistribution = Date.now() + RYTHME.distribution;
-    pointer(this.#chrono, avant, Date.now());
+    const suite = mancheSuivante(this.partie, hasard);
     this.#chrono.manches++;
-    for (const t of Object.values(this.#chrono.joueurs)) t.enCours = 0; // tours coupés par la fin de la manche
-    this.#donne++;
-    this.#avancer();
+    this.#nouvelleManche(suite);
+  }
+
+  /** L'humain que toute la table attend, s'il y en a un. */
+  #humainAttendu(): string | null {
+    const m = this.partie?.manche;
+    if (!m || m.resultat) return null;
+    const id = m.places[m.attendDonneur ? 0 : m.prochain]!.id;
+    return this.membres.some((x) => x.id === id && x.connexion) ? id : null;
   }
 
   /** Envoie à chacun sa propre vue : personne ne reçoit les cartes d'un autre. */
   diffuser(): void {
     const membres = this.membres.map((m) => ({ id: m.id, nom: m.nom, connecte: present(m), bot: !!m.bot }));
     const sauvegarde = this.#copier();
-    const presents = this.membres.filter((m) => m.connexion).map((m) => m.id);
+    const presents = this.#vote ? this.#votants().map((m) => m.id) : [];
     const vote = this.#vote && {
       oui: presents.filter((id) => this.#vote!.has(id)), attendus: presents.filter((id) => !this.#vote!.has(id)),
     };
@@ -312,5 +416,6 @@ export class Salon {
       });
     }
     this.#reveillerBots();
+    this.#ambiance.attendre(this.#humainAttendu());
   }
 }

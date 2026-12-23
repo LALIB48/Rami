@@ -71,23 +71,33 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 - La limite de points se choisit entre 51 et 2 147 483 647.
 - Un joueur qui atteint la limite est éliminé. Les autres continuent jusqu'à ce qu'il n'en reste qu'un.
 
-## Arriver en cours de partie et recommencer
+## Rejouer la manche : Dams et veto
+
+Dans les deux cas, on redistribue avec le même donneur. La manche ne compte pas et **les scores ne bougent pas**.
+
+- **Dams** : un joueur de la manche propose de la rejouer. Il faut que tous ceux qui la jouent et sont connectés votent oui, bots compris. Un seul non annule le vote, et il s'annule aussi au bout de 30 secondes sans toutes les réponses.
+- **Veto** : un joueur fait rejouer la manche seul, sans vote, si la main qu'on lui a distribuée contient :
+  - trois doubles (des cartes identiques, même valeur et même couleur) et au moins un joker ;
+  - ou les quatre jokers.
+- Le veto se met avant son premier coup : avant de prendre sa première carte, ou de jeter la première pour le donneur.
+
+## Arriver en cours de partie
 
 - On peut rejoindre à tout moment, dans la limite de 6 joueurs. On joue à partir de la manche suivante.
 - On prend alors le score du joueur encore en jeu qui a le plus de points.
 - L'hôte (le plus ancien connecté) peut retirer un joueur à tout moment. Ses combinaisons restent sur la table, sa main et sa défausse retournent sous la pioche. S'il revient, c'est comme un nouvel arrivant.
-- L'hôte peut ajouter des bots à la table. Ils suivent les mêmes règles que tout le monde et ne votent pas.
-- **Dams** : n'importe qui peut proposer de recommencer la partie à zéro. Il faut que tous les joueurs connectés votent oui. Un seul non annule le vote.
+- L'hôte peut ajouter des bots à la table. Ils suivent les mêmes règles que tout le monde, Dams et veto compris.
 
 ## Précisions
 
 - Un joker récupéré sur la table peut être gardé en main pour un tour suivant.
 - On peut compléter la table dans le tour même où l'on talle.
 - Pour finir d'un coup sans 71 points, toutes les cartes doivent tenir dans ses propres combinaisons, sans s'appuyer sur celles de la table.
-- Dans un tiercé de 3 cartes avec joker, l'une ou l'autre des deux couleurs manquantes permet de récupérer le joker.
+- Dans un tiercé de 3 cartes avec joker (8-8-joker), on peut ajouter l'un ou l'autre des 8 restants. Le joker n'a pas de couleur fixe : il s'adapte. Une fois à 8-8-8-joker, le dernier 8 permet de le récupérer.
+- Sur un suivi, on choisit de quel côté poser le joker.
 - Chaque joueur a sa défausse devant lui, visible de tous.
 - Quand la pioche est vide, on remélange toutes les défausses, sauf la dernière carte jetée. S'il n'y a rien à remélanger, la manche est nulle.
 
 ## Points supposés, à corriger si besoin
 
-1. Un joker déjà posé ne change plus de place.
+1. Dans un suivi, un joker déjà posé ne change plus de place.

@@ -5,12 +5,15 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { WebSocket } from 'ws';
+import { TEMPS_PAROLE } from '../../bots/src/ambiance.ts';
 import { creerPartie, jouer, vuePour } from '../../moteur/src/index.ts';
+import { cartes } from '../../moteur/tests/outils.ts';
 import { finirTour, nouveauChrono, PAUSE, pointer } from '../src/chrono.ts';
 import type { MessageClient, MessageServeur } from '../src/protocole.ts';
 import { RYTHME } from '../src/salon.ts';
 import { creerServeur } from '../src/serveur.ts';
 
+Object.assign(TEMPS_PAROLE, { min: 1, max: 3, silence: 0, lenteur: 200 });
 Object.assign(RYTHME, { min: 1, max: 3, suite: 1, distribution: 0 }); // des bots pressés
 
 const { http, salons } = creerServeur();
@@ -197,12 +200,12 @@ test('on rejoint une partie en cours, assis pour la prochaine manche', async () 
   assert.match((await a!.attendre('info')).message, /C arrive avec 240 points/);
 });
 
-test('Dams : tous les connectés doivent voter oui, un non annule', async () => {
+test('Dams : la manche est rejouée si tous votent oui, les scores ne bougent pas', async () => {
   const [a, b, c] = await salonDe('A', 'B', 'C');
   a!.dire({ type: 'lancer', limite: 700 });
-  const { donne } = await a!.attendre('etat', (m) => !!m.vue);
-  a!.dire({ type: 'lancer', limite: 700 }); // l'hôte seul ne peut plus tout recommencer
-  assert.match((await a!.attendre('erreur')).message, /vote/);
+  const { donne, vue } = await a!.attendre('etat', (m) => !!m.vue);
+  a!.dire({ type: 'lancer', limite: 700 });
+  assert.match((await a!.attendre('erreur')).message, /déjà en cours/);
   b!.dire({ type: 'dams', oui: true });
   assert.deepEqual((await a!.attendre('etat', (m) => !!m.vote)).vote, { oui: [b!.id], attendus: [a!.id, c!.id] });
   c!.dire({ type: 'dams', oui: false });
@@ -215,8 +218,28 @@ test('Dams : tous les connectés doivent voter oui, un non annule', async () => 
   c!.ws.close();
   const neuf = await a!.attendre('etat', (m) => m.donne === donne + 1);
   assert.equal(neuf.vote, null);
-  assert.deepEqual(neuf.vue!.joueurs.map((j) => j.score), [0, 0]);
-  assert.equal(neuf.vue!.limite, 700);
+  assert.deepEqual(neuf.vue!.joueurs.map((j) => j.score), [99, 0, 0]); // C, absent, garde sa place
+  assert.equal(neuf.vue!.donneur, vue!.donneur);
+  // Manche finie : plus rien à rejouer
+  salons.get(a!.code)!.partie!.manche.resultat = { gagnant: a!.id, double: false, points: {} };
+  a!.dire({ type: 'dams', oui: true });
+  assert.match((await a!.attendre('erreur')).message, /pas de manche/);
+});
+
+test('veto : refusé sans la main qu’il faut, sinon la manche est rejouée sans vote', async () => {
+  const [a, b] = await salonDe('A', 'B');
+  a!.dire({ type: 'lancer', limite: 700 });
+  const { donne } = await a!.attendre('etat', (m) => !!m.vue);
+  const partie = salons.get(a!.code)!.partie!;
+  const place = partie.manche.places[1]!;
+  const lui = place.id === a!.id ? a! : b!;
+  place.main = cartes('2p 3c 5c 7k 9t Rk Rt Dp Vc Ac 4k 6p 8t 10c');
+  lui.dire({ type: 'veto' });
+  assert.match((await lui.attendre('erreur')).message, /veto/);
+  place.main = cartes('2p 2p 5c 5c Rk Rk JK 3t 4t 9t 7p 8c Vk Dp');
+  lui.dire({ type: 'veto' });
+  assert.equal((await a!.attendre('etat', (m) => m.donne === donne + 1)).vue!.veto === undefined, false);
+  assert.match((await a!.attendre('info')).message, /trois doubles et un joker/);
 });
 
 test("l'hôte peut retirer un joueur en pleine partie, présent ou déconnecté", async () => {
@@ -301,7 +324,7 @@ test('le chat : reçu par tous, relu en arrivant, gardé après un redémarrage,
   assert.equal((await c.attendre('chat')).messages[0]!.texte, 'salut les <b>gars</b>');
 });
 
-test('jouer seul : trois bots jouent leurs tours, et le vote d’un seul humain suffit', async () => {
+test('jouer seul : trois bots jouent leurs tours et parlent', async () => {
   const a = await client();
   a.dire({ type: 'creer', nom: 'Bill', bots: 3 });
   const { code, id } = await a.attendre('bienvenue');
@@ -311,18 +334,15 @@ test('jouer seul : trois bots jouent leurs tours, et le vote d’un seul humain 
   await a.attendre('etat', (m) => !!m.vue);
   const salon = salons.get(code)!;
   // Bill pioche et rejette aussitôt, jusqu'à la fin de la manche
-  for (let i = 0; i < 1500 && !salon.partie!.manche.resultat; i++) {
+  for (let i = 0; i < 2500 && !salon.partie!.manche.resultat; i++) {
     const vue = vuePour(salon.partie!, id);
     if (vue.peutPiocher) a.dire({ type: 'coup', coup: { type: 'piocher' } });
     else if (vue.carteDuTour) a.dire({ type: 'coup', coup: { type: 'jeter', carte: vue.carteDuTour } });
     await new Promise((r) => setTimeout(r, 5));
   }
-  const partie = salon.partie!;
-  assert.ok(partie.manche.resultat?.gagnant);
-  assert.notEqual(partie.manche.resultat.gagnant, id);
-  a.recus.length = 0;
-  a.dire({ type: 'dams', oui: true });
-  assert.match((await a.attendre('info')).message, /recommence/);
+  const { resultat } = salon.partie!.manche;
+  assert.ok(resultat?.gagnant);
+  assert.notEqual(resultat.gagnant, id);
 });
 
 test('les bots s’arrêtent quand il n’y a plus d’humain, et reprennent à son retour', async () => {
@@ -335,6 +355,7 @@ test('les bots s’arrêtent quand il n’y a plus d’humain, et reprennent à 
   await a.attendre('etat', (m) => !!m.vue);
   a.ws.close();
   await new Promise((r) => setTimeout(r, 80));
+  assert.equal(salons.get(code)!.hote, null);
   const arret = JSON.stringify(salons.get(code)!.partie);
   await new Promise((r) => setTimeout(r, 80));
   assert.equal(JSON.stringify(salons.get(code)!.partie), arret);

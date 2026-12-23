@@ -99,14 +99,18 @@ export function completer(c: Combinaison, ajout: readonly Carte[], auDebut = fal
   return null;
 }
 
-/** Remplace le joker par la carte qu'il représente ; null si ce n'est pas la bonne. */
+/**
+ * Remplace le joker par la carte qu'il représente ; null si ce n'est pas la bonne.
+ * Dans un tiercé de 3 cartes, le joker n'a pas de couleur fixe : une carte de plus s'y ajoute.
+ * Il ne se reprend qu'avec la quatrième, quand il ne peut plus en représenter qu'une.
+ */
 export function echangerJoker(c: Combinaison, carte: Carte): { combinaison: Combinaison; joker: Carte } | null {
   const i = c.cartes.findIndex((x) => x.joker);
   const joker = c.cartes[i];
   if (!joker || carte.joker) return null;
   const cartes = c.cartes.with(i, carte);
   if (c.type === 'tierce') {
-    const combinaison = carte.rang === c.rang ? lireTierce(cartes) : null;
+    const combinaison = carte.rang === c.rang && cartes.length === 4 ? lireTierce(cartes) : null;
     return combinaison && { combinaison, joker };
   }
   const rang = c.debut + i;

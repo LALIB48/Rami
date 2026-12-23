@@ -108,6 +108,10 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .combi { position: relative; padding: 0; border: 0; border-radius: 8px; background: none; }
 .combi > span { display: flex; } .combi .carte + .carte { margin-left: calc(var(--l) * -.42); }
 .combi:hover .carte { box-shadow: 0 0 0 1px var(--or), 0 2px 5px #0009; }
+.combi.possible .carte { box-shadow: 0 0 0 2px var(--or), 0 2px 5px #0009; }
+.encadree { display: flex; align-items: center; gap: 5px; }
+.plus { width: 30px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: var(--or); color: #2a1608; font-size: 22px; font-weight: 700; }
+.plus:hover { background: #f4dca8; }
 .combi.visee { outline: 3px solid var(--or); outline-offset: 4px; }
 .combi > small { position: absolute; top: calc(100% + 6px); left: 50%; z-index: 4; translate: -50% 0; padding: 1px 8px; border-radius: 6px; background: var(--or); color: #2a1608; font-weight: 700; white-space: nowrap; }
 .devise { color: #ffffff1f; font-size: clamp(30px, 5vw, 64px); }

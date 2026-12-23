@@ -10,9 +10,11 @@ export type MessageClient =
   | { type: 'lancer'; limite: number }
   | { type: 'coup'; coup: Coup }
   | { type: 'mancheSuivante' }
-  /** « Dams » : propose de recommencer la partie, ou vote. */
+  /** « Dams » : propose de rejouer la manche, ou vote. */
   | { type: 'dams'; oui: boolean }
   /** L'hôte retire un joueur du salon et de la partie. */
+  /** Refuse sa main (trois doubles et un joker, ou quatre jokers) : la manche est rejouée. */
+  | { type: 'veto' }
   | { type: 'exclure'; id: string }
   | { type: 'chat'; texte: string }
   /** L'hôte ajoute un bot ; pour l'enlever, `exclure`. */
@@ -30,7 +32,7 @@ export type MessageServeur =
   /** `jeton` est le secret qui permet au joueur de retrouver sa place. */
   | { type: 'bienvenue'; code: string; id: string; jeton: string }
   | { type: 'etat'; code: string; /** Change à chaque distribution. */ donne: number; hote: string | null; membres: Membre[]; vue: Vue | null; temps: Chrono;
-    /** Le vote en cours pour recommencer : ids de ceux qui ont dit oui, et de ceux qu'on attend. */
+    /** Le vote en cours pour rejouer la manche : ids de ceux qui ont dit oui, et de ceux qu'on attend. */
     vote: { oui: string[]; attendus: string[] } | null;
     /** Copie chiffrée du salon, à garder et à rendre en cas de redémarrage du serveur. */ sauvegarde: string }
   /** `historique` : tout le fil, à l'arrivée. Sinon, seulement le nouveau message. */
@@ -70,7 +72,7 @@ export function lireMessage(brut: string): MessageClient | null {
     case 'exclure': return texte(m.id) ? m : null;
     case 'chat': return typeof m.texte === 'string' && m.texte.length <= CHAT_MAX ? m : null;
     case 'coup': return coupValide(m.coup) ? m : null;
-    case 'mancheSuivante': case 'present': case 'ajouterBot': return m;
+    case 'mancheSuivante': case 'present': case 'ajouterBot': case 'veto': return m;
     default: return null;
   }
 }
