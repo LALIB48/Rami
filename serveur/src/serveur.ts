@@ -21,8 +21,10 @@ async function fichier(chemin: string): Promise<{ type: string; contenu: string 
   if (chemin === '/') return { type: 'text/html', contenu: await lire('client/index.html') };
   if (chemin === '/style.css') return { type: 'text/css', contenu: await lire('client/style.css') };
   if (chemin === '/theme-bled.css') return { type: 'text/css', contenu: await lire('client/theme-bled.css') };
-  // Liste fermée : les illustrations du skin uniquement, aucun répertoire exposé.
-  if (chemin === '/assets/bled-palais.webp' || chemin === '/assets/bled-figures.webp') {
+  if (chemin === '/theme-arcane.css') return { type: 'text/css', contenu: await lire('client/theme-arcane.css') };
+  // Liste fermée : les illustrations des skins uniquement, aucun répertoire exposé.
+  if (['/assets/bled-palais.webp', '/assets/bled-figures.webp',
+    '/assets/arcane-tapis.webp', '/assets/arcane-salle.webp', '/assets/arcane-cartes.webp'].includes(chemin)) {
     return { type: 'image/webp', contenu: await readFile(new URL('client' + chemin, RACINE)) };
   }
   if (/^\/(client|moteur)\/src\/[a-z]+\.ts$/.test(chemin)) {

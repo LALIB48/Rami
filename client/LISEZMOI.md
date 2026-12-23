@@ -12,13 +12,16 @@ Le navigateur reçoit directement les fichiers `.ts` : le serveur en retire les 
 - `chat.ts` : le chat et les bulles.
 - `connexion.ts` : le lien avec le serveur.
 
-## Apparence Normal / Bled
+## Apparence Normal / Bled / Arcane
 
 `theme.ts` garde la préférence locale `rami-theme` et bascule l'attribut
 `data-theme` de la page. Le sélecteur est disponible à l'accueil, dans le
 salon et dans le panneau Salon en jeu. La bascule ne redessine pas la main
 et n'envoie aucun message au serveur.
 
-`theme-bled.css` isole les styles du thème Bled ; `style.css` reste inchangé.
-Les deux illustrations WebP originales (palais et figures des cartes) sont
-dans `assets/`. Les rangs et symboles des cartes restent ceux du jeu.
+`theme-bled.css` et `theme-arcane.css` isolent les styles de chaque skin ;
+`style.css` reste inchangé. Les illustrations WebP originales sont dans
+`assets/`. Arcane utilise un tapis céleste bordeaux et bleu nuit, un décor
+gothique et une planche de neuf gravures (quatre couleurs, V/D/R, joker,
+dos). Les rangs et symboles des cartes restent ceux du jeu, affichés
+en texte par le client et indépendants des illustrations.
