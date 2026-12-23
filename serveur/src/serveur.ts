@@ -87,11 +87,13 @@ export function creerServeur(secret?: string): { http: Server; salons: Map<strin
           const salon = m.type === 'creer' ? nouveauSalon() : retrouver(m.code, m.sauvegarde);
           if (!salon) throw new ErreurRegle("Ce salon n'existe pas ou plus.");
           place = { salon, id: salon.entrer(m.nom, m.type === 'rejoindre' ? m.jeton : null, connexion) };
+          if (m.type === 'creer') for (let i = 0; i < m.bots; i++) salon.ajouterBot(place.id);
           return;
         }
         if (!place) throw new ErreurRegle("Entre d'abord dans un salon.");
         if (m.type === 'lancer') place.salon.lancer(place.id, m.limite);
         else if (m.type === 'chat') place.salon.ecrire(place.id, m.texte);
+        else if (m.type === 'ajouterBot') place.salon.ajouterBot(place.id);
         else if (m.type === 'exclure') place.salon.exclure(place.id, m.id);
         else if (m.type === 'dams') place.salon.dams(place.id, m.oui);
         else if (m.type === 'coup') place.salon.coup(place.id, m.coup);

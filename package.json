@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node serveur/src/index.ts",
     "dev": "node --watch serveur/src/index.ts",
-    "test": "node --test \"moteur/tests/*.test.ts\" \"serveur/tests/*.test.ts\" \"client/tests/*.test.ts\"",
+    "test": "node --test \"moteur/tests/*.test.ts\" \"bots/tests/*.test.ts\" \"serveur/tests/*.test.ts\" \"client/tests/*.test.ts\"",
     "verifier": "tsc"
   },
   "devDependencies": {

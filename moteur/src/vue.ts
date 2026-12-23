@@ -22,6 +22,8 @@ export type Vue = {
   doitPoser: boolean;
   peutPiocher: boolean;
   peutRamasser: boolean;
+  /** Vrai si la carte à ramasser est celle du donneur : on peut la garder en main. */
+  offreDuDonneur: boolean;
   /** Ids des joueurs qui doivent encore jeter avant que je puisse finir. */
   avantMoi: string[];
   donneur: string;
@@ -55,6 +57,7 @@ export function vuePour(partie: Partie, joueur: string): Vue {
     doitPoser: moi?.doitPoser ?? false,
     peutPiocher: !!moi && peutPrendre(m, moi),
     peutRamasser: !!moi && peutRamasser(m, moi),
+    offreDuDonneur: !!moi && moi.prises === 0 && peutRamasser(m, moi),
     avantMoi: moi && moi.carteDuTour !== null ? pasEncoreJete(m, moi).map((p) => p.id) : [],
     donneur: partie.donneur,
     offre: m.places.flatMap((p) => p.defausse).find((c) => c.id === offerte) ?? null,

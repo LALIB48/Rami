@@ -55,6 +55,8 @@ export function dams(oui = true): void {
 /** L'hôte retire un joueur, après confirmation. */
 export function exclure(id: string, nom: string): void {
   const suite = jeu.etat?.vue && !jeu.etat.vue.vainqueur ? ' La partie continue sans lui et ses points sont perdus.' : '';
+  const bot = jeu.etat?.membres.find((m) => m.id === id)?.bot;
+  if (bot && !jeu.etat?.vue) return envoyer({ type: 'exclure', id }); // avant la partie, un bot part sans question
   if (confirm(`Retirer ${nom} ?${suite}`)) envoyer({ type: 'exclure', id });
 }
 

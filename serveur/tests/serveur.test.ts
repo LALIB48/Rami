@@ -5,10 +5,13 @@ import { once } from 'node:events';
 import type { AddressInfo } from 'node:net';
 import { after, before, test } from 'node:test';
 import { WebSocket } from 'ws';
-import { creerPartie, jouer } from '../../moteur/src/index.ts';
+import { creerPartie, jouer, vuePour } from '../../moteur/src/index.ts';
 import { finirTour, nouveauChrono, PAUSE, pointer } from '../src/chrono.ts';
 import type { MessageClient, MessageServeur } from '../src/protocole.ts';
+import { RYTHME } from '../src/salon.ts';
 import { creerServeur } from '../src/serveur.ts';
+
+Object.assign(RYTHME, { min: 1, max: 3, suite: 1, distribution: 0 }); // des bots pressés
 
 const { http, salons } = creerServeur();
 let adresse = '';
@@ -43,7 +46,7 @@ async function client(ou = adresse) {
 }
 async function salonDe(...noms: string[]) {
   const hote = await client();
-  hote.dire({ type: 'creer', nom: noms[0]! });
+  hote.dire({ type: 'creer', nom: noms[0]!, bots: 0 });
   const b = await hote.attendre('bienvenue');
   const joueurs = [{ ...hote, ...b }];
   for (const nom of noms.slice(1)) {
@@ -129,7 +132,7 @@ async function redemarrer(secret?: string) {
 test('la partie reprend sur un serveur redémarré, avec la copie la plus récente', async () => {
   const un = await redemarrer('secret');
   const [a, b] = [await client(un.adresse), await client(un.adresse)];
-  a.dire({ type: 'creer', nom: 'Bill' });
+  a.dire({ type: 'creer', nom: 'Bill', bots: 0 });
   const ba = await a.attendre('bienvenue');
   b.dire({ type: 'rejoindre', code: ba.code, nom: 'Inès', jeton: null, sauvegarde: null });
   const bb = await b.attendre('bienvenue');
@@ -170,7 +173,7 @@ test('la partie reprend sur un serveur redémarré, avec la copie la plus récen
 test('une copie falsifiée ou faite avec une autre clé est refusée', async () => {
   const un = await redemarrer('secret');
   const a = await client(un.adresse);
-  a.dire({ type: 'creer', nom: 'Bill' });
+  a.dire({ type: 'creer', nom: 'Bill', bots: 0 });
   const { code, sauvegarde } = await a.attendre('etat');
   const essais: [string, string][] = [['autre', sauvegarde], ['secret', `A${sauvegarde.slice(1)}`.replace(/^AA/, 'BB')], ['secret', 'nimporte']];
   for (const [cle, copie] of essais) {
@@ -280,7 +283,7 @@ test("retirer un arrivant avant sa première manche, même s'il est déjà repar
 test('le chat : reçu par tous, relu en arrivant, gardé après un redémarrage, sans rafale', async () => {
   const un = await redemarrer('secret');
   const [a, b] = [await client(un.adresse), await client(un.adresse)];
-  a.dire({ type: 'creer', nom: 'Bill' });
+  a.dire({ type: 'creer', nom: 'Bill', bots: 0 });
   const { code, id, jeton } = await a.attendre('bienvenue');
   a.dire({ type: 'chat', texte: '  salut   les <b>gars</b> ' });
   assert.equal((await a.attendre('chat', (m) => !m.historique)).messages[0]!.texte, 'salut les <b>gars</b>');
@@ -296,4 +299,46 @@ test('le chat : reçu par tous, relu en arrivant, gardé après un redémarrage,
   const c = await client((await redemarrer('secret')).adresse);
   c.dire({ type: 'rejoindre', code, nom: 'Bill', jeton, sauvegarde });
   assert.equal((await c.attendre('chat')).messages[0]!.texte, 'salut les <b>gars</b>');
+});
+
+test('jouer seul : trois bots jouent leurs tours, et le vote d’un seul humain suffit', async () => {
+  const a = await client();
+  a.dire({ type: 'creer', nom: 'Bill', bots: 3 });
+  const { code, id } = await a.attendre('bienvenue');
+  const { membres } = await a.attendre('etat', (m) => m.membres.length === 4);
+  assert.deepEqual(membres.map((m) => m.bot), [false, true, true, true]);
+  a.dire({ type: 'lancer', limite: 1000 });
+  await a.attendre('etat', (m) => !!m.vue);
+  const salon = salons.get(code)!;
+  // Bill pioche et rejette aussitôt, jusqu'à la fin de la manche
+  for (let i = 0; i < 1500 && !salon.partie!.manche.resultat; i++) {
+    const vue = vuePour(salon.partie!, id);
+    if (vue.peutPiocher) a.dire({ type: 'coup', coup: { type: 'piocher' } });
+    else if (vue.carteDuTour) a.dire({ type: 'coup', coup: { type: 'jeter', carte: vue.carteDuTour } });
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  const partie = salon.partie!;
+  assert.ok(partie.manche.resultat?.gagnant);
+  assert.notEqual(partie.manche.resultat.gagnant, id);
+  a.recus.length = 0;
+  a.dire({ type: 'dams', oui: true });
+  assert.match((await a.attendre('info')).message, /recommence/);
+});
+
+test('les bots s’arrêtent quand il n’y a plus d’humain, et reprennent à son retour', async () => {
+  const a = await client();
+  a.dire({ type: 'creer', nom: 'Bill', bots: 0 });
+  const { code, jeton } = await a.attendre('bienvenue');
+  a.dire({ type: 'ajouterBot' });
+  a.dire({ type: 'ajouterBot' });
+  a.dire({ type: 'lancer', limite: 1000 });
+  await a.attendre('etat', (m) => !!m.vue);
+  a.ws.close();
+  await new Promise((r) => setTimeout(r, 80));
+  const arret = JSON.stringify(salons.get(code)!.partie);
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(JSON.stringify(salons.get(code)!.partie), arret);
+  const b = await client();
+  b.dire({ type: 'rejoindre', code, nom: 'Bill', jeton, sauvegarde: null });
+  assert.equal((await b.attendre('etat')).membres.filter((m) => m.bot).length, 2);
 });

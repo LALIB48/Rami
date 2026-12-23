@@ -4,7 +4,8 @@ import type { Coup, Vue } from '../../moteur/src/index.ts';
 import type { Chrono } from './chrono.ts';
 
 export type MessageClient =
-  | { type: 'creer'; nom: string }
+  /** `bots` : nombre de bots déjà assis, pour jouer seul. */
+  | { type: 'creer'; nom: string; bots: number }
   | { type: 'rejoindre'; code: string; nom: string; jeton: string | null; /** Copie de la partie, si le serveur l'a perdue. */ sauvegarde: string | null }
   | { type: 'lancer'; limite: number }
   | { type: 'coup'; coup: Coup }
@@ -14,10 +15,12 @@ export type MessageClient =
   /** L'hôte retire un joueur du salon et de la partie. */
   | { type: 'exclure'; id: string }
   | { type: 'chat'; texte: string }
+  /** L'hôte ajoute un bot ; pour l'enlever, `exclure`. */
+  | { type: 'ajouterBot' }
   /** Envoyé de temps en temps pour qu'un hébergeur gratuit ne s'endorme pas en pleine partie. */
   | { type: 'present' };
 
-export type Membre = { id: string; nom: string; connecte: boolean };
+export type Membre = { id: string; nom: string; connecte: boolean; bot: boolean };
 
 /** `de` est l'id du joueur, `quand` une date en millisecondes. */
 export type MessageChat = { de: string; nom: string; texte: string; quand: number };
@@ -59,7 +62,7 @@ export function lireMessage(brut: string): MessageClient | null {
   let m: any;
   try { m = JSON.parse(brut); } catch { return null; }
   switch (m?.type) {
-    case 'creer': return texte(m.nom) ? m : null;
+    case 'creer': return texte(m.nom) && entier(m.bots) && m.bots >= 0 && m.bots <= 5 ? m : null;
     case 'rejoindre': return texte(m.code) && texte(m.nom) && (m.jeton === null || texte(m.jeton))
       && (m.sauvegarde === null || (typeof m.sauvegarde === 'string' && m.sauvegarde.length <= 50_000)) ? m : null;
     case 'lancer': return typeof m.limite === 'number' ? m : null;
@@ -67,7 +70,7 @@ export function lireMessage(brut: string): MessageClient | null {
     case 'exclure': return texte(m.id) ? m : null;
     case 'chat': return typeof m.texte === 'string' && m.texte.length <= CHAT_MAX ? m : null;
     case 'coup': return coupValide(m.coup) ? m : null;
-    case 'mancheSuivante': case 'present': return m;
+    case 'mancheSuivante': case 'present': case 'ajouterBot': return m;
     default: return null;
   }
 }

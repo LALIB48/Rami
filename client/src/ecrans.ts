@@ -3,6 +3,7 @@
 import { JOUEURS_MAX, LIMITE_MAX, LIMITE_MIN, type Vue } from '../../moteur/src/index.ts';
 import type { MessageClient } from '../../serveur/src/protocole.ts';
 import { bouton, carte, duree, el } from './affichage.ts';
+import { envoyer } from './connexion.ts';
 import { dire, exclure, jeu, lancer, type Etat } from './jeu.ts';
 import { ACTIONS } from './raccourcis.ts';
 
@@ -15,14 +16,16 @@ export function accueil(entrer: (demande: MessageClient) => void): Node[] {
     entrer(demande());
   };
   const rejoindre = aller(() => ({ type: 'rejoindre', code: code.value, nom: jeu.nom, jeton: null, sauvegarde: null }));
-  const creer = aller(() => ({ type: 'creer', nom: jeu.nom }));
+  const creer = aller(() => ({ type: 'creer', nom: jeu.nom, bots: 0 }));
+  const seul = aller(() => ({ type: 'creer', nom: jeu.nom, bots: 3 }));
   const invite = !!code.value;
   pseudo.onkeydown = code.onkeydown = (e) => { if (e.key === 'Enter') (code.value ? rejoindre : creer)(); };
   return [el('section', { className: 'accueil' },
     el('h1', {}, 'Rami tallage'),
     pseudo,
     el('div', { className: 'ligne' }, code, bouton('Rejoindre', rejoindre, true, invite ? 'principal' : '')),
-    bouton('Créer un salon', creer, true, invite ? '' : 'principal'))];
+    bouton('Créer un salon', creer, true, invite ? '' : 'principal'),
+    bouton('Jouer contre des bots', seul))];
 }
 
 function invitation(): Node {
@@ -45,12 +48,16 @@ export function salon(e: Etat, quitter: () => void): Node[] {
     invitation(),
     el('ul', {}, ...e.membres.map((m) => el('li', { className: m.connecte ? '' : 'absent' },
       m.nom, m.id === e.hote ? el('small', {}, 'hôte') : retirer(e, m)))),
-    el('p', {}, `${presents} sur ${JOUEURS_MAX} joueurs`),
+    el('div', { className: 'ligne' }, el('p', {}, `${presents} sur ${JOUEURS_MAX} joueurs`), ajouterBot(e)),
     ...(e.hote === jeu.moi
       ? [champLimite(), bouton('Lancer la partie', lancer, presents >= 2, 'principal')]
       : [el('p', {}, "L'hôte va lancer la partie.")]),
     bouton('Quitter', quitter, true, 'discret'))];
 }
+
+/** Le bouton de l'hôte pour ajouter un bot, tant qu'il reste une place. */
+const ajouterBot = (e: Etat) => e.hote === jeu.moi && e.membres.length < JOUEURS_MAX
+  && bouton('Ajouter un bot', () => envoyer({ type: 'ajouterBot' }));
 
 /** Le bouton de l'hôte pour retirer quelqu'un ; rien pour les autres joueurs. */
 const retirer = (e: Etat, m: { id: string; nom: string }) =>
@@ -84,7 +91,7 @@ function touches(): Node[] {
   ];
 }
 
-function reglagesSalon(e: Etat, quitter: () => void): Node[] {
+function reglagesSalon(e: Etat, quitter: () => void): (Node | string)[] {
   return [
     el('h2', {}, `Salon ${e.code}`),
     invitation(),
@@ -92,6 +99,7 @@ function reglagesSalon(e: Etat, quitter: () => void): Node[] {
     el('ul', { className: 'membres' }, ...e.membres.map((m) => el('li', {},
       el('span', {}, m.nom, el('small', {}, [m.id === e.hote && 'hôte', !m.connecte && 'déconnecté'].filter(Boolean).join(', '))),
       retirer(e, m)))),
+    ajouterBot(e) || '',
     bouton('Quitter la partie', quitter),
   ];
 }

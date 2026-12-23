@@ -1,6 +1,7 @@
 // Un salon : ses membres, et la partie qu'ils jouent. Aucun réseau ici, ce qui le rend testable.
 
 import { randomInt, randomUUID } from 'node:crypto';
+import { decider } from '../../bots/src/bot.ts';
 import { ajouterJoueur, creerPartie, ErreurRegle, jouer, JOUEURS_MAX, mancheSuivante, retirerJoueur, vuePour, type Coup, type Partie } from '../../moteur/src/index.ts';
 import { finirTour, nouveauChrono, pointer, type Chrono } from './chrono.ts';
 import type { MessageChat, MessageServeur } from './protocole.ts';
@@ -8,7 +9,13 @@ import type { Coffre } from './sauvegarde.ts';
 
 /** Ce dont le salon a besoin pour parler à un joueur. */
 export type Connexion = { envoyer(m: MessageServeur): void; remplacer(): void };
-type Membre = { id: string; nom: string; jeton: string; connexion: Connexion | null };
+type Membre = { id: string; nom: string; jeton: string; bot?: boolean; connexion: Connexion | null };
+/** Un bot est toujours là ; un humain, seulement s'il est connecté. */
+const present = (m: Membre) => !!m.bot || m.connexion !== null;
+
+const NOMS_BOTS = ['Momo', 'Zineb', 'Hicham', 'Salma', 'Driss', 'Ghita'];
+/** Le rythme des bots, en millisecondes. Les tests l'accélèrent. */
+export const RYTHME = { min: 1000, max: 3000, suite: 900, distribution: 3500 };
 
 /** Ce qu'il faut garder d'un salon pour le reprendre plus tard. */
 type Copie = {
@@ -39,6 +46,10 @@ export class Salon {
   #coffre: Coffre;
   #chrono = nouveauChrono(Date.now());
   #chat: MessageChat[] = [];
+  /** Les coups que les bots s'apprêtent à jouer. */
+  #minuteries = new Map<string, NodeJS.Timeout>();
+  /** Les bots ne jouent pas avant que les cartes soient distribuées à l'écran. */
+  #finDistribution = 0;
   /** Ids de ceux qui ont voté oui pour recommencer ; null s'il n'y a pas de vote. */
   #vote: Set<string> | null = null;
 
@@ -78,7 +89,7 @@ export class Salon {
   #copier(): string {
     const copie: Copie = {
       code: this.code, version: this.#version, numero: this.#numero, donne: this.#donne,
-      membres: this.membres.map(({ id, nom, jeton }) => ({ id, nom, jeton })), partie: this.partie,
+      membres: this.membres.map(({ id, nom, jeton, bot }) => ({ id, nom, jeton, bot })), partie: this.partie,
       chrono: this.#chrono, chat: this.#chat,
     };
     return this.#coffre.fermer(copie);
@@ -101,12 +112,12 @@ export class Salon {
     let membre = jeton ? this.membres.find((m) => m.jeton === jeton) : undefined;
     if (!membre) {
       const meme = this.membres.find((m) => m.nom.toLowerCase() === nom.toLowerCase());
-      if (meme?.connexion) throw new ErreurRegle('Ce pseudo est déjà pris dans ce salon.');
+      if (meme && present(meme)) throw new ErreurRegle('Ce pseudo est déjà pris dans ce salon.');
       membre = meme; // déconnecté : on lui rend sa place
       if (membre) membre.jeton = randomUUID();
     }
     if (!membre) {
-      if (!this.partie) this.membres = this.membres.filter((m) => m.connexion);
+      if (!this.partie) this.membres = this.membres.filter(present);
       if (this.membres.length >= JOUEURS_MAX) throw new ErreurRegle('Ce salon est complet.');
       membre = { id: `j${++this.#numero}`, nom, jeton: randomUUID(), connexion: null };
       this.membres.push(membre);
@@ -118,6 +129,54 @@ export class Salon {
     connexion.envoyer({ type: 'chat', messages: this.#chat, historique: true });
     if (!this.#asseoir(membre)) this.diffuser();
     return membre.id;
+  }
+
+  ajouterBot(id: string): void {
+    if (id !== this.hote) throw new ErreurRegle("Seul l'hôte peut ajouter un bot.");
+    if (!this.partie) this.membres = this.membres.filter(present);
+    if (this.membres.length >= JOUEURS_MAX) throw new ErreurRegle('La table est complète.');
+    const pris = new Set(this.membres.map((m) => m.nom));
+    const nom = NOMS_BOTS.map((n) => `Bot ${n}`).find((n) => !pris.has(n))!;
+    const bot: Membre = { id: `j${++this.#numero}`, nom, jeton: randomUUID(), bot: true, connexion: null };
+    this.membres.push(bot);
+    if (!this.#asseoir(bot)) this.diffuser();
+  }
+
+  /** Prépare le prochain coup de chaque bot dont c'est le tour. Sans humain connecté, tout s'arrête. */
+  #reveillerBots(): void {
+    const m = this.partie?.manche;
+    for (const { id, bot } of this.membres) {
+      const place = bot && this.hote && m && !m.resultat ? m.places.find((p) => p.id === id) : undefined;
+      const aFaire = place && (place.carteDuTour !== null || vuePour(this.partie!, id).peutPiocher);
+      if (!aFaire) {
+        clearTimeout(this.#minuteries.get(id));
+        this.#minuteries.delete(id);
+      } else if (!this.#minuteries.has(id)) {
+        // Il réfléchit avant de prendre une carte et avant de jouer, puis enchaîne plus vite.
+        const enchaine = place.vientDeTaller || place.aTalle;
+        const delai = enchaine ? RYTHME.suite : RYTHME.min + Math.random() * (RYTHME.max - RYTHME.min);
+        const attente = Math.max(this.#finDistribution - Date.now(), 0) + delai;
+        this.#minuteries.set(id, setTimeout(() => this.#jouerBot(id), attente).unref());
+      }
+    }
+  }
+
+  #jouerBot(id: string): void {
+    this.#minuteries.delete(id);
+    if (!this.partie) return;
+    const coup = decider(vuePour(this.partie, id), id);
+    if (!coup) return; // il attend les autres : le prochain changement le réveillera
+    try {
+      this.coup(id, coup);
+    } catch (e) {
+      // Ne devrait jamais arriver. On joue alors le coup le plus simple pour ne pas bloquer la table.
+      console.error('Coup de bot refusé', coup, e);
+      const place = this.partie.manche.places.find((p) => p.id === id);
+      if (place?.doitPoser) {
+        this.coup(id, { type: 'rendre' });
+        this.coup(id, { type: 'piocher' });
+      } else if (place?.carteDuTour && place.main.length > 1) this.coup(id, { type: 'jeter', carte: place.carteDuTour });
+    }
   }
 
   /** Fait entrer dans la partie en cours un membre qui n'y est pas encore. Rend vrai si c'est fait. */
@@ -150,11 +209,12 @@ export class Salon {
 
   /** Lance une partie avec les membres connectés. */
   #commencer(limite: number): void {
-    const presents = this.membres.filter((m) => m.connexion);
+    const presents = this.membres.filter(present);
     this.partie = creerPartie(presents, limite, hasard);
     this.#chrono = nouveauChrono(Date.now());
     this.membres = presents;
     this.#vote = null;
+    this.#finDistribution = Date.now() + RYTHME.distribution;
     this.#donne++;
     this.#avancer();
   }
@@ -187,7 +247,7 @@ export class Salon {
       this.diffuser();
       return this.#annoncer(`${nom} a voté non : la partie continue.`);
     }
-    if (this.membres.filter((m) => m.connexion).length < 2) throw new ErreurRegle('Il faut être au moins deux pour recommencer.');
+    if (this.membres.filter(present).length < 2) throw new ErreurRegle('Il faut être au moins deux pour recommencer.');
     this.#vote ??= new Set();
     this.#vote.add(id);
     if (!this.#depouiller()) this.diffuser();
@@ -208,8 +268,9 @@ export class Salon {
 
   /** Recommence si tous les connectés ont voté oui. Rend vrai si c'est le cas. */
   #depouiller(): boolean {
-    const presents = this.membres.filter((m) => m.connexion);
-    if (!this.partie || !this.#vote || presents.length < 2 || !presents.every((m) => this.#vote!.has(m.id))) return false;
+    const votants = this.membres.filter((m) => m.connexion); // les bots suivent
+    if (!this.partie || !this.#vote || !votants.length || this.membres.filter(present).length < 2) return false;
+    if (!votants.every((m) => this.#vote!.has(m.id))) return false;
     this.#commencer(this.partie.limite);
     this.#annoncer('Tout le monde a voté oui : on recommence à zéro.');
     return true;
@@ -228,6 +289,7 @@ export class Salon {
     if (!this.partie?.joueurs.some((j) => j.id === id)) throw new ErreurRegle('Tu ne joues pas cette partie.');
     const avant = this.partie;
     this.partie = mancheSuivante(avant, hasard);
+    this.#finDistribution = Date.now() + RYTHME.distribution;
     pointer(this.#chrono, avant, Date.now());
     this.#chrono.manches++;
     for (const t of Object.values(this.#chrono.joueurs)) t.enCours = 0; // tours coupés par la fin de la manche
@@ -237,7 +299,7 @@ export class Salon {
 
   /** Envoie à chacun sa propre vue : personne ne reçoit les cartes d'un autre. */
   diffuser(): void {
-    const membres = this.membres.map((m) => ({ id: m.id, nom: m.nom, connecte: !!m.connexion }));
+    const membres = this.membres.map((m) => ({ id: m.id, nom: m.nom, connecte: present(m), bot: !!m.bot }));
     const sauvegarde = this.#copier();
     const presents = this.membres.filter((m) => m.connexion).map((m) => m.id);
     const vote = this.#vote && {
@@ -249,5 +311,6 @@ export class Salon {
         vue: this.partie && vuePour(this.partie, m.id),
       });
     }
+    this.#reveillerBots();
   }
 }
