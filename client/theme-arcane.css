@@ -74,6 +74,7 @@ html[data-theme="arcane"] .tapis {
     inset 0 0 40px #0e0a1555, 0 0 0 2px #d3a66c, 0 20px 52px #000b;
 }
 html[data-theme="arcane"] .devise {
+  visibility: hidden; /* Masque le titre sans déplacer la pioche. */
   color: #e5b97c88; font-weight: 500; letter-spacing: .02em; text-shadow: 0 1px 3px #1c0c18;
 }
 html[data-theme="arcane"] .plaque {
