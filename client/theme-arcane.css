@@ -1,0 +1,174 @@
+/* Arcane : apparence locale inspirée des gravures de tarot.
+   Les images ne contiennent ni valeurs ni symboles de cartes à interpréter :
+   le client dessine les vrais rangs et couleurs, y compris les défausses,
+   les combinaisons et les cartes qui volent. Aucun contrôle n'est remplacé. */
+html[data-theme="arcane"] {
+  --tapis: #4a1f2c;
+  --tapis-fonce: #101220;
+  --or: #d3a66c;
+  --bois: #241a1c;
+  --encre: #281e18;
+  --ivoire: #f0deba;
+  --arcane-texte: #f0dfc0;
+  --arcane-doux: #dbc4a2;
+  --arcane-panneau: #18151a;
+  --arcane-frise: repeating-conic-gradient(from 45deg, #91623e 0 7%, #21181b 7% 25%, #c19660 25% 32%, #312024 32% 50%);
+}
+html[data-theme="arcane"] body {
+  color: var(--arcane-texte);
+  background: linear-gradient(#110b111a, #1010164d),
+    url('/assets/arcane-salle.webp') center / cover fixed no-repeat #141116;
+}
+html[data-theme="arcane"] h1, html[data-theme="arcane"] h2 {
+  color: #efd4a5; font-weight: 500; text-shadow: 0 2px 6px #0008;
+}
+html[data-theme="arcane"] .accueil {
+  position: relative; border: 9px solid transparent; border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 25%, #392134f5, #17151cf7 65%) padding-box,
+    var(--arcane-frise) 0 0 / 11px 11px border-box;
+  box-shadow: inset 0 0 0 1px #d3a66c, inset 0 0 32px #0007,
+    0 0 0 1px #d3a66c, 0 24px 70px #000b;
+}
+html[data-theme="arcane"] .accueil::before {
+  content: ''; pointer-events: none; position: absolute; inset: 5px;
+  border: 1px solid #d3a66c57; border-radius: 12px;
+}
+html[data-theme="arcane"] .accueil h1 {
+  font-size: clamp(30px, 5vw, 42px); letter-spacing: .015em;
+  padding-bottom: 12px; border-bottom: 1px solid #d3a66c50;
+}
+html[data-theme="arcane"] input { background: #100e15c9; border-color: #b690657d; color: #fff3da; }
+html[data-theme="arcane"] input::placeholder { color: #e4d3b9c9; }
+html[data-theme="arcane"] .choix-theme legend { color: var(--arcane-doux); }
+
+html[data-theme="arcane"] nav button, html[data-theme="arcane"] .actions button,
+html[data-theme="arcane"] .accueil button, html[data-theme="arcane"] .panneau button,
+html[data-theme="arcane"] .resultat button, html[data-theme="arcane"] .scrutin button,
+html[data-theme="arcane"] .ouvrir {
+  background: linear-gradient(#27212a, #18151c); border-color: #b88b60a8;
+  color: var(--arcane-texte); border-radius: 7px; box-shadow: 0 2px 5px #0005;
+}
+html[data-theme="arcane"] .options-theme button[aria-pressed="true"] {
+  background: linear-gradient(#733646, #421e32); color: #fce8bb;
+  box-shadow: inset 0 0 0 1px #e3b67d, 0 0 12px #c4946140;
+}
+html[data-theme="arcane"] button.principal:not(:disabled) {
+  background: linear-gradient(#f2d6a5, #c49a65) !important; color: #2a1c15;
+  border-color: #f3dbad; box-shadow: 0 3px 6px #0005;
+}
+html[data-theme="arcane"] nav button:hover, html[data-theme="arcane"] .actions button:not(:disabled):hover,
+html[data-theme="arcane"] .accueil button:not(:disabled):hover,
+html[data-theme="arcane"] .panneau button:not(:disabled):hover { filter: brightness(1.16); }
+html[data-theme="arcane"] .accueil .discret { background: transparent; border-color: #b6906540; box-shadow: none; }
+html[data-theme="arcane"] kbd { background: #e9cda3; color: #302019; }
+
+/* Le tapis est un fond non interactif. Les dimensions et le placement de
+   tous les éléments de jeu continuent d'être définis dans style.css. */
+html[data-theme="arcane"] .tapis {
+  border-color: transparent; border-radius: clamp(60px, 11vw, 165px);
+  background: linear-gradient(#120e1930, #120e1920) padding-box,
+    url('/assets/arcane-tapis.webp') center / 100% 100% no-repeat padding-box,
+    radial-gradient(ellipse, var(--tapis), var(--tapis-fonce)) padding-box,
+    var(--arcane-frise) 0 0 / 14px 14px border-box;
+  box-shadow: inset 0 0 0 2px #d3a66c, inset 0 0 0 5px #251822,
+    inset 0 0 40px #0e0a1555, 0 0 0 2px #d3a66c, 0 20px 52px #000b;
+}
+html[data-theme="arcane"] .devise {
+  visibility: hidden; /* Masque le titre sans déplacer la pioche. */
+  color: #e5b97c88; font-weight: 500; letter-spacing: .02em; text-shadow: 0 1px 3px #1c0c18;
+}
+html[data-theme="arcane"] .plaque {
+  background: linear-gradient(155deg, #27212afa, #17151bfa);
+  box-shadow: 0 0 0 1px #d3a66cbf, inset 0 0 0 2px #e3c78b15, 0 6px 14px #0009;
+  border-radius: 8px;
+}
+html[data-theme="arcane"] .plaque.attendu { box-shadow: 0 0 0 2px #f4d392, 0 0 18px #d3a66c70; }
+html[data-theme="arcane"] .plaque small, html[data-theme="arcane"] .statut span,
+html[data-theme="arcane"] .resultat li small, html[data-theme="arcane"] .groupe > button,
+html[data-theme="arcane"] .scrutin span, html[data-theme="arcane"] .panneau th,
+html[data-theme="arcane"] .membres small, html[data-theme="arcane"] .etalage h3 small { color: var(--arcane-doux); }
+html[data-theme="arcane"] .plaque .etat { color: #f9d99d; }
+html[data-theme="arcane"] .devant { background: linear-gradient(#17131a80, #131017b0); border-radius: 10px; }
+html[data-theme="arcane"] .groupe.valable::before { background: #d3a66c40; }
+html[data-theme="arcane"] .groupe.tenu > button { color: #2a1608; }
+
+/* Sprites 3 x 3 : quatre couleurs, trois figures, un joker et un dos.
+   La faible spécificité laisse les états choisie, curseur, offerte, etc.
+   et les ombres d'animation du jeu prendre le dessus. */
+:where(html[data-theme="arcane"]) .carte {
+  background: #f0d7a6; font-family: Georgia, 'Times New Roman', serif;
+  border: 1px solid #c8a06a;
+  --arcane-x: 0%; --arcane-y: 0%;
+}
+:where(html[data-theme="arcane"]) .carte[data-couleur="coeur"] { --arcane-x: 50%; }
+:where(html[data-theme="arcane"]) .carte[data-couleur="carreau"] { --arcane-x: 100%; }
+:where(html[data-theme="arcane"]) .carte[data-couleur="trefle"] { --arcane-x: 0%; --arcane-y: 50%; }
+:where(html[data-theme="arcane"]) .carte[data-rang="11"] { --arcane-x: 50%; --arcane-y: 50%; }
+:where(html[data-theme="arcane"]) .carte[data-rang="12"] { --arcane-x: 100%; --arcane-y: 50%; }
+:where(html[data-theme="arcane"]) .carte[data-rang="13"] { --arcane-x: 0%; --arcane-y: 100%; }
+:where(html[data-theme="arcane"]) .carte.joker { --arcane-x: 50%; --arcane-y: 100%; color: #f4d394; background: #1b1719; }
+:where(html[data-theme="arcane"]) .carte:not(.dos)::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: url('/assets/arcane-cartes.webp') var(--arcane-x) var(--arcane-y) / 300% 300% no-repeat;
+}
+:where(html[data-theme="arcane"]) .carte b, :where(html[data-theme="arcane"]) .carte i { z-index: 1; }
+:where(html[data-theme="arcane"]) .rouge { color: #902c34; }
+/* Les indices véridiques restent visibles sur les cartes superposées, même
+   en petit format. Leur fond uni évite de confondre gravure et valeur. */
+:where(html[data-theme="arcane"]) .carte b {
+  top: 4%; left: 5%; border-radius: 3px; padding: 1px 2px;
+  background: #f2d9a8; font-size: .86em; line-height: .96;
+}
+:where(html[data-theme="arcane"]) .carte:not(.joker, [data-rang="11"], [data-rang="12"], [data-rang="13"]) i {
+  right: auto; bottom: auto; top: 53%; left: 50%; transform: translate(-50%, -50%);
+  font-size: 1.57em;
+}
+:where(html[data-theme="arcane"]) .carte[data-rang="1"] i::before {
+  content: '♛'; position: absolute; left: 50%; bottom: 88%; translate: -50% 0;
+  font-size: .46em;
+}
+:where(html[data-theme="arcane"]) .carte:is([data-rang="11"], [data-rang="12"], [data-rang="13"]) i {
+  bottom: 4%; right: 5%; font-size: .94em; padding: 1px 2px; border-radius: 3px; background: #f2d9a8;
+}
+:where(html[data-theme="arcane"]) .carte.joker b {
+  top: 4%; left: 4%; right: 4%; background: #1b1719; padding: 1px;
+  font-size: 0;
+}
+:where(html[data-theme="arcane"]) .carte.joker b::before {
+  content: 'JOKER'; font-size: calc(var(--l) * .17); line-height: 1.2; letter-spacing: .03em;
+}
+:where(html[data-theme="arcane"]) .carte.joker b small, :where(html[data-theme="arcane"]) .carte.joker i { display: none; }
+:where(html[data-theme="arcane"]) .dos {
+  background: #1b1719 url('/assets/arcane-cartes.webp') 100% 100% / 300% 300% no-repeat;
+  box-shadow: 0 1px 3px #0009;
+}
+/* L'illustration est opaque : le signal de nouvelle carte est porté par
+   sa luminosité plutôt que par une couleur de fond masquée. */
+:where(html[data-theme="arcane"]) .main .nouvelle::before { filter: brightness(1.18); }
+:where(html[data-theme="arcane"]) .main .nouvelle:not(.choisie) {
+  box-shadow: 0 0 0 2px #f2d59b, 0 2px 7px #0008;
+}
+
+html[data-theme="arcane"] .panneau, html[data-theme="arcane"] .discussion, html[data-theme="arcane"] .scrutin {
+  background: linear-gradient(145deg, #29202b, #17151b);
+  box-shadow: 0 0 0 1px #d3a66c, 0 20px 55px #000b;
+}
+html[data-theme="arcane"] .discussion input { border-top-color: #b690656e; }
+html[data-theme="arcane"] .fil .moi strong { color: #e8adba; }
+html[data-theme="arcane"] #message, html[data-theme="arcane"] .bulle { background: #f1dfb8; color: #2a1c15; }
+@media (max-width: 760px) {
+  html[data-theme="arcane"] .tapis {
+    border-radius: 34px;
+    background-size: auto, cover, auto, 10px 10px;
+  }
+  html[data-theme="arcane"] .accueil { padding: 26px 20px; }
+  html[data-theme="arcane"] body { background-attachment: scroll, fixed; }
+  html[data-theme="arcane"] body.en-partie #chat:not([hidden]) {
+    display: flex; justify-content: flex-end; position: relative; margin-top: -54px; padding: 0 8px 8px;
+  }
+  html[data-theme="arcane"] body.en-partie .ouvrir { position: relative; right: auto; bottom: auto; }
+}
+@media (max-width: 380px) {
+  html[data-theme="arcane"] .accueil { padding: 24px 14px; }
+  html[data-theme="arcane"] .accueil .ligne button { padding-inline: 8px; }
+}
