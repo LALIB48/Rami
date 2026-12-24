@@ -318,8 +318,8 @@ def cartes():
             atlas.paste(back(),(W*2,H*3))
         atlas.save(OUT/f"atelier-{s}.webp","WEBP",quality=82,method=6)
 
-# Table : les arches, le cadrage, les trames et les rayons de la maquette
-# sont construits géométriquement. Pas d'illustration IA en arrière-plan.
+# Ancienne table géométrique, conservée comme variante facultative.
+# Elle ne remplace jamais l'illustration peinte actuellement utilisée.
 def table():
     w,h=1600,900
     # Les encres du tapis sont indépendantes des quatre planches de cartes.
@@ -379,8 +379,9 @@ def table():
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description="Régénère les illustrations Atelier")
-    parser.add_argument("--tapis-seul", action="store_true", help="Ne modifie pas les planches de cartes")
+    parser.add_argument("--tapis-geometrique", action="store_true", help="Exporte l'ancien tapis géométrique dans un fichier distinct sans modifier les cartes")
     args = parser.parse_args()
-    if not args.tapis_seul:
+    if args.tapis_geometrique:
+        table().save(OUT/"atelier-tapis-geometrique.webp","WEBP",quality=82,method=6)
+    else:
         cartes()
-    table().save(OUT/"atelier-tapis.webp","WEBP",quality=82,method=6)

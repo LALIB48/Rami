@@ -28,7 +28,7 @@ html[data-theme="atelier"] .accueil {
 }
 html[data-theme="atelier"] body:not(.en-partie) {
   /* Les bords de l'affiche se prolongent derrière l'accueil. */
-  background: url('/assets/atelier-tapis.webp') center / cover fixed no-repeat var(--atelier-bleu);
+  background: url('/assets/atelier-tapis.webp') center / cover fixed no-repeat #bf725d;
 }
 html[data-theme="atelier"] .accueil h1 { font-size: clamp(29px, 5vw, 42px); text-align: left; }
 html[data-theme="atelier"] .accueil li,
@@ -66,15 +66,18 @@ html[data-theme="atelier"] kbd {
   text-transform: none; font-family: Arial, Helvetica, sans-serif;
 }
 html[data-theme="atelier"] .tapis {
-  /* Même composition Op Art, imprimée en indigo, pétrole, menthe,
-     corail et citron (client/art/atelier.py). Ne pas couper les sièges. */
+  /* Affiche aux pigments superposés : corail, ocre, jade et prune.
+     Le décor est une image sans incidence sur l'agencement du jeu. */
   border-color: var(--atelier-papier); border-radius: 0;
-  background: url('/assets/atelier-tapis.webp') center / 100% 100% no-repeat var(--atelier-bleu);
+  background: url('/assets/atelier-tapis.webp') center / 100% 100% no-repeat #bf725d;
   box-shadow: 0 0 0 2px var(--atelier-encre), 7px 7px 0 #15151e38;
   color: var(--atelier-papier);
 }
 html[data-theme="atelier"] .devise { visibility: hidden; }
-html[data-theme="atelier"] .pioche small { color: #fff5df; font-weight: 800; text-shadow: 0 1px 3px var(--atelier-nuit); }
+html[data-theme="atelier"] .pioche small {
+  color: #fff5df; font-weight: 800; background: #282525d9;
+  padding: 2px 3px; border-radius: 0;
+}
 /* Chaque place a son cartouche sérigraphié : un rail imprimé, nom et
    score alignés, et un liseré de tour distinct. Aucune nouvelle zone de clic. */
 html[data-theme="atelier"] .plaque {
