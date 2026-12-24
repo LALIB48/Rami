@@ -45,3 +45,8 @@ dessinés géométriquement dans `client/art/atelier.py` ;
 ils sont déjà fournis en WebP et le jeu n'a aucune nouvelle dépendance.
 Pour recréer les images à des fins graphiques uniquement, lancer
 `python client/art/atelier.py` avec Pillow et NumPy installés.
+
+Les cartouches et la barre d'actions Atelier reprennent les encres de la
+table : motifs des sièges, identité graphique par action (attribut
+`data-action` sur les boutons), chat sérigraphié. Le décor peut être
+régénéré sans modifier les cartes avec `python client/art/atelier.py --tapis-seul`.

@@ -307,56 +307,80 @@ def back():
 
 # Une planche 4 x 4 par couleur, rang 1..13 dans l'ordre.
 # Le joker et le dos occupent les positions 14 et 15 de la planche pique.
-for i,s in enumerate(FAMILIES):
-    atlas=Image.new("RGB",(W*4,H*4),PAPER)
-    for n in range(1,14):
-        k=n-1
-        atlas.paste(face(s,n,i),((k%4)*W,(k//4)*H))
-    if s=="pique":
-        atlas.paste(joker(),(W,H*3))
-        atlas.paste(back(),(W*2,H*3))
-    atlas.save(OUT/f"atelier-{s}.webp","WEBP",quality=82,method=6)
+def cartes():
+    for i,s in enumerate(FAMILIES):
+        atlas=Image.new("RGB",(W*4,H*4),PAPER)
+        for n in range(1,14):
+            k=n-1
+            atlas.paste(face(s,n,i),((k%4)*W,(k//4)*H))
+        if s=="pique":
+            atlas.paste(joker(),(W,H*3))
+            atlas.paste(back(),(W*2,H*3))
+        atlas.save(OUT/f"atelier-{s}.webp","WEBP",quality=82,method=6)
 
 # Table : les arches, le cadrage, les trames et les rayons de la maquette
 # sont construits géométriquement. Pas d'illustration IA en arrière-plan.
 def table():
     w,h=1600,900
-    d=Drawing(w,h,BLUE)
-    d.rect(0,0,w,h,DEEP)
-    d.poly([(0,90),(375,0),(1080,0),(1600,420),(1600,900),(0,900)],BLUE)
-    d.sector(280,380,345,195,350,"#4859c9")
-    d.sector(280,380,222,195,350,DEEP)
-    d.sector(510,718,568,205,334,"#5e6bd0")
-    d.sector(510,718,409,205,334,BLUE)
-    d.sector(1050,390,510,70,245,"#5964ca")
-    d.sector(1050,390,357,70,245,DEEP)
-    # Arches de l'angle gauche, emboîtées précisément.
-    d.rect(0,0,70,h,RED)
+    # Les encres du tapis sont indépendantes des quatre planches de cartes.
+    # Palette "encres superposées" : indigo, pétrole, menthe, amarante, citron.
+    nuit="#202866"
+    outremer="#303f9d"
+    petrole="#20596b"
+    turquoise="#2e8490"
+    lilas="#8174b8"
+    prune="#593d85"
+    corail="#f26b55"
+    citron="#dce570"
+    menthe="#95d5bb"
+    papier="#f5e9d1"
+    d=Drawing(w,h,outremer)
+    d.rect(0,0,w,h,nuit)
+    d.poly([(0,90),(375,0),(1080,0),(1600,420),(1600,900),(0,900)],outremer)
+    d.sector(280,380,345,195,350,turquoise)
+    d.sector(280,380,222,195,350,petrole)
+    d.sector(510,718,568,205,334,lilas)
+    d.sector(510,718,409,205,334,outremer)
+    d.sector(1050,390,510,70,245,petrole)
+    d.sector(1050,390,357,70,245,nuit)
+    # En haut à gauche, des arcs d'encre chaude et menthe alternent.
+    d.rect(0,0,70,h,corail)
     for i in range(12):
         r=345-i*17
-        d.arc(300-r,310-r,2*r,2*r,155,308,"#e8d9bc",5)
-    # Rythme diagonal : les lignes sont moins lumineuses au centre du tapis.
-    for i in range(4):
-        d.line([(-40,830+i*17),(1640,360+i*17)],"#91a1e5",8)
-    d.dots(97,395,10,9,24,"#e5d7c8",4)
-    # Éventail optique : un vrai point de convergence, et non du bruit.
+        d.arc(300-r,310-r,2*r,2*r,155,308, [papier,menthe,papier,citron][i%4],5)
+    # Les lignes diagonales restent plus douces que les indices des cartes.
+    for i,ink in enumerate(("#a7adce","#7eabc6","#c0c6a9","#8799c5")):
+        d.line([(-40,830+i*17),(1640,360+i*17)],ink,8)
+    for j in range(9):
+        for i in range(10):
+            d.circle(97+24*i,395+24*j,4,papier if (i+j)%3 else menthe)
+    # Éventail optique : variation des encres, sur un point de convergence unique.
     cx,cy=1400,175
     for i in range(33):
         a=math.radians(178+i*5.2)
-        d.line([(cx,cy),(cx+930*math.cos(a),cy+930*math.sin(a))],"#7e90dc",3)
-    d.sector(1310,555,204,186,360,RED)
-    d.sector(1310,555,204,0,112,RED)
+        d.line([(cx,cy),(cx+930*math.cos(a),cy+930*math.sin(a))],
+               ("#a89bd1","#7caec0","#8e95cd")[i%3],3)
+    # Une double contre-forme corail / citron, avec un secteur prune.
+    d.sector(1310,555,204,186,360,corail)
+    d.sector(1310,555,204,0,112,prune)
     for i in range(13):
         a=math.radians(i*22.5)
-        d.line([(1310,555),(1310+204*math.cos(a),555+204*math.sin(a))],"#f5e2c7",3)
-    d.sector(1310,555,154,0,180,GOLD)
-    # Répétition des arcs dans l'angle opposé, rythmes graphiques de la maquette.
+        d.line([(1310,555),(1310+204*math.cos(a),555+204*math.sin(a))],papier,3)
+    d.sector(1310,555,154,0,180,citron)
+    # Les arches de droite évoquent une sérigraphie à encres alternées.
     for i in range(15):
         r=270-i*12
-        d.arc(1510-r,900-r,2*r,2*r,181,342,"#e8d9bc",4)
-    d.poly([(0,900),(0,677),(168,900)],"#6564cb")
-    d.rect(0,0,32,h,RED)
-    d.d.rectangle(d.box(15,15,w-30,h-30),outline="#f3e5c9",width=4*S)
+        d.arc(1510-r,900-r,2*r,2*r,181,342,(menthe,papier,"#a6a0d4")[i%3],4)
+    d.poly([(0,900),(0,677),(168,900)],prune)
+    d.rect(0,0,32,h,corail)
+    d.d.rectangle(d.box(15,15,w-30,h-30),outline=papier,width=4*S)
     return d.finish(222,grain=1.65)
 
-table().save(OUT/"atelier-tapis.webp","WEBP",quality=82,method=6)
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description="Régénère les illustrations Atelier")
+    parser.add_argument("--tapis-seul", action="store_true", help="Ne modifie pas les planches de cartes")
+    args = parser.parse_args()
+    if not args.tapis_seul:
+        cartes()
+    table().save(OUT/"atelier-tapis.webp","WEBP",quality=82,method=6)

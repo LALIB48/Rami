@@ -13,8 +13,11 @@ const PLACES: Record<number, ('gauche' | 'droite' | number)[]> = {
 /** Cartes dessinées dans un tas : celles du dessous ne se verraient pas. */
 const TAS_VISIBLE = 16;
 
-const action = (a: Action, texte: string, actif = true, classe = '') =>
-  bouton(texte, () => agir(a), actif, classe, jeu.raccourcis.nom(a));
+const action = (a: Action, texte: string, actif = true, classe = '') => {
+  const b = bouton(texte, () => agir(a), actif, classe, jeu.raccourcis.nom(a));
+  b.dataset.action = a; // identité graphique, indépendante du texte et du raccourci
+  return b;
+};
 
 export function table(e: Etat, v: Vue): Node[] {
   const i = v.joueurs.findIndex((j) => j.id === jeu.moi);
