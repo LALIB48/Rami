@@ -12,7 +12,7 @@ Le navigateur reçoit directement les fichiers `.ts` : le serveur en retire les 
 - `chat.ts` : le chat et les bulles.
 - `connexion.ts` : le lien avec le serveur.
 
-## Apparence Normal / Bled / Arcane / Pixel CRT
+## Apparence Normal / Bled / Arcane / Pixel CRT / Atelier
 
 `theme.ts` garde la préférence locale `rami-theme` et bascule l'attribut
 `data-theme` de la page. Le sélecteur est disponible à l'accueil, dans le
@@ -33,3 +33,23 @@ sans intercepter les événements. La boucle s'arrête hors du thème, hors
 partie, quand l'onglet est masqué, quand les animations CRT sont désactivées
 (préférence locale `rami-pixel-motion`) ou en mode mouvement réduit.
 Les PNG peuvent être régénérés avec `node client/art/pixel.mjs`.
+
+Atelier reprend la direction graphique moderniste : touches de pigments,
+arches, encres chaudes et froides superposées, boutons rectangulaires et typographie
+sans-serif. Quatre planches de cartes (4 × 4 pour chaque couleur) associent
+les 52 couples rang/couleur à des compositions originales ; le joker et le
+dos occupent les cases 14 et 15 de la planche pique. Les indices en texte
+restent ceux du moteur. Les deux exemplaires d'une même carte ont la même
+face, comme dans les autres thèmes. Les planches ont été dessinées
+géométriquement dans `client/art/atelier.py`. Le tapis utilise une illustration
+originale générée dans une direction gouache, monotype et papier texturé.
+Les images sont fournies en WebP et le jeu n'a aucune nouvelle dépendance.
+Pour recréer les planches à des fins graphiques uniquement, lancer
+`python client/art/atelier.py` avec Pillow et NumPy installés.
+
+Les cartouches et la barre d'actions Atelier reprennent les encres de la
+table : motifs des sièges, identité graphique par action (attribut
+`data-action` sur les boutons), chat sérigraphié. L'ancien tapis
+géométrique peut être exporté dans un fichier distinct via
+`python client/art/atelier.py --tapis-geometrique`, sans remplacer le tapis
+actuel ni modifier les cartes.

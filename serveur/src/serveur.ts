@@ -26,9 +26,12 @@ async function fichier(chemin: string): Promise<{ type: string; contenu: string 
   if (['/assets/pixel-tapis.png', '/assets/pixel-cartes.png', '/assets/pixel-ecran.png'].includes(chemin)) {
     return { type: 'image/png', contenu: await readFile(new URL('client' + chemin, RACINE)) };
   }
+  if (chemin === '/theme-atelier.css') return { type: 'text/css', contenu: await lire('client/theme-atelier.css') };
   // Liste fermée : les illustrations des skins uniquement, aucun répertoire exposé.
   if (['/assets/bled-palais.webp', '/assets/bled-figures.webp',
-    '/assets/arcane-tapis.webp', '/assets/arcane-salle.webp', '/assets/arcane-cartes.webp'].includes(chemin)) {
+    '/assets/arcane-tapis.webp', '/assets/arcane-salle.webp', '/assets/arcane-cartes.webp',
+    '/assets/atelier-tapis.webp', '/assets/atelier-pique.webp', '/assets/atelier-coeur.webp',
+    '/assets/atelier-carreau.webp', '/assets/atelier-trefle.webp'].includes(chemin)) {
     return { type: 'image/webp', contenu: await readFile(new URL('client' + chemin, RACINE)) };
   }
   if (/^\/(client|moteur)\/src\/[a-z]+\.ts$/.test(chemin)) {

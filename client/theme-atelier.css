@@ -1,0 +1,349 @@
+/* Atelier — affiche graphique originale, inspirée de l'Op Art.
+   Le décor n'a aucune incidence sur les zones de clic ni sur les règles. */
+html[data-theme="atelier"] {
+  --tapis: #303f9d; --tapis-fonce: #202866;
+  --bois: #303f9d; --or: #e6ed79; --encre: #15151e; --ivoire: #f5e9d1;
+  --atelier-bleu: #303f9d; --atelier-nuit: #202866;
+  --atelier-papier: #f5e9d1; --atelier-rouge: #b93027;
+  --atelier-menthe: #95d5bb; --atelier-citron: #dce570;
+  --atelier-corail: #f26b55; --atelier-lilas: #b8aedf;
+  --atelier-petrole: #20596b; --atelier-prune: #593d85;
+  --atelier-doux: #f4e4cc; --atelier-encre: #15151e;
+  color-scheme: light;
+}
+html[data-theme="atelier"] body {
+  background:
+    linear-gradient(90deg, transparent 0 59%, #dce570 59% 71%, #20596b 71% 76%, transparent 76%) center top / 100% 9% no-repeat,
+    linear-gradient(90deg, #f26b55 0 28%, transparent 28% 71%, #95d5bb 71% 89%, #593d85 89% 93%, transparent 93%) center bottom / 100% 12px no-repeat,
+    #f5e9d1;
+  color: var(--atelier-encre);
+  font-family: Arial, Helvetica, system-ui, sans-serif;
+}
+html[data-theme="atelier"] :is(h1,h2) { font-family: inherit; font-weight: 850; letter-spacing: -.045em; }
+html[data-theme="atelier"] .accueil {
+  position: relative; border: 0; border-top: 9px solid var(--atelier-encre);
+  border-left: 9px solid var(--atelier-bleu); border-radius: 0;
+  background: var(--atelier-papier); color: var(--atelier-encre);
+  box-shadow: 0 0 0 2px var(--atelier-encre), 12px 12px 0 var(--atelier-corail), 0 20px 50px #15151e32;
+}
+html[data-theme="atelier"] body:not(.en-partie) {
+  /* Les bords de l'affiche se prolongent derrière l'accueil. */
+  background: url('/assets/atelier-tapis.webp') center / cover fixed no-repeat #bf725d;
+}
+html[data-theme="atelier"] .accueil h1 { font-size: clamp(29px, 5vw, 42px); text-align: left; }
+html[data-theme="atelier"] .accueil li,
+html[data-theme="atelier"] .membres,
+html[data-theme="atelier"] .membres li,
+html[data-theme="atelier"] .panneau :is(th,td) { border-color: #15151e35; }
+html[data-theme="atelier"] input {
+  color: var(--atelier-encre); background: #fff7e6; border: 1px solid var(--atelier-encre);
+  border-radius: 0;
+}
+html[data-theme="atelier"] input::placeholder { color: #595356; }
+html[data-theme="atelier"] .choix-theme legend { color: #46404b; font-weight: 700; }
+html[data-theme="atelier"] :is(nav,.actions,.accueil,.panneau,.resultat,.scrutin) button,
+html[data-theme="atelier"] .ouvrir {
+  color: var(--atelier-encre); background: var(--atelier-papier);
+  border: 1px solid var(--atelier-encre); border-radius: 0;
+  font-weight: 750; letter-spacing: .015em; text-transform: uppercase;
+  box-shadow: 2px 2px #15151e;
+}
+html[data-theme="atelier"] .options-theme button { font-size: 12px; }
+html[data-theme="atelier"] .options-theme button[aria-pressed="true"] {
+  background: var(--atelier-bleu); color: #fff6e2; border-color: var(--atelier-encre);
+  box-shadow: 2px 2px var(--atelier-encre);
+}
+html[data-theme="atelier"] .accueil .discret { background: transparent; border-color: var(--atelier-encre); box-shadow: none; }
+html[data-theme="atelier"] button.principal:not(:disabled) {
+  color: #fff9ee; background: var(--atelier-rouge) !important;
+  border-color: var(--atelier-encre); box-shadow: 2px 2px var(--atelier-encre);
+}
+html[data-theme="atelier"] :is(nav,.actions,.accueil,.panneau,.resultat,.scrutin) button:not(:disabled):hover,
+html[data-theme="atelier"] .ouvrir:hover { filter: brightness(1.10); }
+html[data-theme="atelier"] :is(.accueil,.panneau) :focus-visible { outline-color: #1836b8; }
+html[data-theme="atelier"] kbd {
+  background: #fff7e6; color: #15151e; border: 1px solid #15151e88; border-radius: 0;
+  text-transform: none; font-family: Arial, Helvetica, sans-serif;
+}
+html[data-theme="atelier"] .tapis {
+  /* Affiche aux pigments superposés : corail, ocre, jade et prune.
+     Le décor est une image sans incidence sur l'agencement du jeu. */
+  border-color: var(--atelier-papier); border-radius: 0;
+  background: url('/assets/atelier-tapis.webp') center / 100% 100% no-repeat #bf725d;
+  box-shadow: 0 0 0 2px var(--atelier-encre), 7px 7px 0 #15151e38;
+  color: var(--atelier-papier);
+}
+html[data-theme="atelier"] .devise { visibility: hidden; }
+html[data-theme="atelier"] .pioche small {
+  color: #fff5df; font-weight: 800; background: #282525d9;
+  padding: 2px 3px; border-radius: 0;
+}
+/* Chaque place a son cartouche sérigraphié : un rail imprimé, nom et
+   score alignés, et un liseré de tour distinct. Aucune nouvelle zone de clic. */
+html[data-theme="atelier"] .plaque {
+  --rail: repeating-linear-gradient(135deg, #303f9d 0 5px,#f5e9d1 5px 8px);
+  border-radius: 0; background: var(--atelier-papier); color: var(--atelier-encre);
+  border: 1px solid var(--atelier-encre); box-shadow: 3px 4px var(--atelier-encre);
+  justify-items: start; text-align: left; padding: 5px 7px 5px 20px;
+}
+html[data-theme="atelier"] .plaque::before {
+  content: ''; pointer-events: none; position: absolute; top: 0; bottom: 0; left: 0;
+  width: 13px; border-right: 1px solid #15151e; background: var(--rail);
+}
+html[data-theme="atelier"] .siege:nth-child(1) .plaque {
+  --rail: repeating-linear-gradient(145deg,#f26b55 0 9px,#15151e 9px 11px,#f5e9d1 11px 16px);
+}
+html[data-theme="atelier"] .siege:nth-child(2) .plaque {
+  --rail: repeating-linear-gradient(0deg,#20596b 0 11px,#95d5bb 11px 19px,#f5e9d1 19px 22px);
+}
+html[data-theme="atelier"] .siege:nth-child(3) .plaque {
+  --rail: repeating-linear-gradient(45deg,#b8aedf 0 8px,#593d85 8px 13px,#f5e9d1 13px 15px);
+}
+html[data-theme="atelier"] .siege:nth-child(4) .plaque {
+  --rail: radial-gradient(circle at 50% 11px,#15151e 0 4px,transparent 4.5px) 0 0 / 100% 22px repeat-y, #dce570;
+}
+html[data-theme="atelier"] .siege:nth-child(5) .plaque {
+  --rail: repeating-linear-gradient(0deg,#f26b55 0 9px,#593d85 9px 16px,#b8aedf 16px 21px);
+}
+html[data-theme="atelier"] .siege:nth-child(6) .plaque {
+  --rail: repeating-linear-gradient(160deg,#95d5bb 0 6px,#303f9d 6px 12px,#f5e9d1 12px 15px);
+}
+html[data-theme="atelier"] .devant > .plaque {
+  --rail: repeating-conic-gradient(#303f9d 0 25%,#dce570 0 50%) 0 0 / 12px 12px;
+}
+html[data-theme="atelier"] .plaque > strong {
+  max-width: 100%; font-size: .88em; font-weight: 850; text-transform: uppercase; letter-spacing: .025em;
+}
+html[data-theme="atelier"] .plaque > span {
+  width: 100%; font-size: 1.05em; font-weight: 850; letter-spacing: -.025em;
+  border-bottom: 1px solid #15151e40; line-height: 1.3;
+}
+html[data-theme="atelier"] .plaque small { color: #413b44; font-size: .76em; line-height: 1.3; }
+html[data-theme="atelier"] .plaque .etat { font-weight: 800; color: #8d2923; }
+html[data-theme="atelier"] .plaque.attendu {
+  box-shadow: 0 0 0 2px var(--or), 4px 5px #15151e;
+}
+html[data-theme="atelier"] .plaque.attendu .etat { background: var(--atelier-citron); color: #15151e; padding-inline: 3px; }
+html[data-theme="atelier"] .jeton { background: #15151e; color: var(--atelier-papier); border-radius: 0; }
+html[data-theme="atelier"] .jeton.or { background: var(--or); color: #15151e; }
+html[data-theme="atelier"] .devant {
+  /* Le champ cobalt se prolonge sous la main et devient un bandeau éditorial. */
+  color: var(--atelier-papier); background: linear-gradient(90deg, #202866, #303f9d 65%, #20596b);
+  border: 2px solid var(--atelier-papier); border-top: 0;
+  border-radius: 0; box-shadow: 0 0 0 2px var(--atelier-encre);
+  padding: 5px 8px 10px;
+}
+html[data-theme="atelier"] .statut span,
+html[data-theme="atelier"] .resultat li small,
+html[data-theme="atelier"] .groupe > button { color: #f5e9d1; }
+html[data-theme="atelier"] .groupe.valable::before { background: #ffce3730; }
+html[data-theme="atelier"] .groupe.valable > button { color: var(--or); }
+html[data-theme="atelier"] .groupe.tenu > button { color: #15151e; }
+/* Les commandes sont de petits modules graphiques. L'attribut action ne
+   sert qu'au décor : le nom de touche et les gestionnaires restent inchangés. */
+html[data-theme="atelier"] nav button {
+  --ruban: var(--atelier-lilas);
+  padding-left: 12px;
+  background: linear-gradient(90deg,var(--ruban) 0 5px,var(--atelier-papier) 5px);
+}
+html[data-theme="atelier"] nav button:nth-child(2) { --ruban: var(--atelier-menthe); }
+html[data-theme="atelier"] nav button:nth-child(3) { --ruban: var(--atelier-corail); }
+html[data-theme="atelier"] nav.gauche button:first-child { --ruban: var(--atelier-citron); }
+html[data-theme="atelier"] nav :focus-visible { outline-color: var(--atelier-bleu); }
+html[data-theme="atelier"] .actions button {
+  --bouton-atelier: var(--atelier-papier);
+  --motif-atelier: repeating-linear-gradient(135deg, currentColor 0 2px,transparent 2px 4px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding-inline: 7px;
+  font-size: 12px; line-height: 1.1; font-weight: 800; letter-spacing: -.015em;
+  border: 1px solid #15151e; box-shadow: 2px 3px #15151e;
+}
+html[data-theme="atelier"] .actions button::before {
+  content: ''; flex: none; width: 12px; height: 13px;
+  background: var(--motif-atelier); pointer-events: none;
+}
+html[data-theme="atelier"] .actions button[data-action="piocher"] {
+  --bouton-atelier: var(--atelier-menthe);
+  --motif-atelier: repeating-linear-gradient(0deg, currentColor 0 2px,transparent 2px 5px);
+}
+html[data-theme="atelier"] .actions button[data-action="ramasser"] {
+  --bouton-atelier: #b1dbde;
+  --motif-atelier: radial-gradient(circle,transparent 0 23%,currentColor 25% 44%,transparent 46%);
+}
+html[data-theme="atelier"] .actions button[data-action="jeter"],
+html[data-theme="atelier"] .actions button[data-action="rendre"] {
+  --bouton-atelier: var(--atelier-corail);
+  --motif-atelier: linear-gradient(135deg,transparent 0 40%,currentColor 41% 60%,transparent 61%);
+}
+html[data-theme="atelier"] .actions button[data-action="poser"] {
+  --bouton-atelier: var(--atelier-citron);
+  --motif-atelier: linear-gradient(90deg,currentColor 0 25%,transparent 25% 38%,currentColor 38% 63%,transparent 63% 75%,currentColor 75%);
+}
+html[data-theme="atelier"] .actions button[data-action="completer"] {
+  --bouton-atelier: var(--atelier-lilas);
+  --motif-atelier: linear-gradient(currentColor,currentColor) center / 100% 3px no-repeat, linear-gradient(currentColor,currentColor) center / 3px 100% no-repeat;
+}
+html[data-theme="atelier"] .actions button[data-action="finir"] {
+  --bouton-atelier: #efb4c5;
+  --motif-atelier: conic-gradient(from 45deg, currentColor 0 25%,transparent 25% 50%,currentColor 50% 75%,transparent 75%);
+}
+html[data-theme="atelier"] .actions button[data-action="grouper"] {
+  --motif-atelier: linear-gradient(90deg,currentColor 0 45%,transparent 45% 55%,currentColor 55%);
+}
+html[data-theme="atelier"] .actions button[data-action="degrouper"] {
+  --motif-atelier: linear-gradient(90deg,currentColor 0 25%,transparent 25% 75%,currentColor 75%);
+}
+html[data-theme="atelier"] .actions button[data-action="defaire"] {
+  --motif-atelier: radial-gradient(circle at 65% 50%,transparent 0 30%,currentColor 31% 52%,transparent 53%);
+}
+html[data-theme="atelier"] .actions button[data-action="trierCouleur"] {
+  --motif-atelier: linear-gradient(135deg,#303f9d 0 33%,#f26b55 33% 66%,#dce570 66%);
+}
+html[data-theme="atelier"] .actions button[data-action="trierValeur"] {
+  --motif-atelier: linear-gradient(90deg,currentColor 0 3px,transparent 3px 5px,currentColor 5px 8px,transparent 8px 10px,currentColor 10px) left bottom / 100% 85% no-repeat;
+}
+html[data-theme="atelier"] .actions button[data-action]:not(:disabled) {
+  color: #15151e; background: var(--bouton-atelier) !important;
+  border-color: #15151e;
+}
+html[data-theme="atelier"] .actions button[data-action]:not(:disabled):hover {
+  filter: brightness(1.07); box-shadow: 2px 4px #15151e; transform: translateY(-1px);
+}
+html[data-theme="atelier"] .actions button[data-action]:not(:disabled):active {
+  transform: translate(1px,1px); box-shadow: 1px 2px #15151e;
+}
+html[data-theme="atelier"] .actions button:disabled {
+  /* Les vrais attributs disabled gouvernent toujours la disponibilité. */
+  background: #252f65; color: #c9c6d6; border-color: #838db5;
+  opacity: .84; box-shadow: none;
+}
+html[data-theme="atelier"] .actions button:disabled::before { opacity: .40; }
+html[data-theme="atelier"] .actions kbd {
+  margin-left: 0; font-size: 10px; line-height: 15px; padding-inline: 3px;
+  background: #fff7e6; border: 1px solid #15151e55;
+}
+html[data-theme="atelier"] .actions button:disabled kbd { background: #c1c3d0; }
+
+html[data-theme="atelier"] .plus { border-radius: 0; color: #15151e; }
+html[data-theme="atelier"] .combi > small { border-radius: 0; color: #15151e; }
+
+/* Les planches contiennent uniquement des dessins, jamais des rangs.
+   Les sélecteurs sont peu spécifiques pour laisser la sélection, la défausse
+   offerte et les animations du jeu prendre le dessus. */
+:where(html[data-theme="atelier"]) .carte {
+  background: var(--atelier-papier); color: #15151e;
+  border: 1px solid #d5c6a9; border-radius: calc(var(--l) * .065);
+  font-family: Georgia, "Times New Roman", serif;
+  box-shadow: 0 2px 4px #0a102566;
+  --atelier-planche: url('/assets/atelier-pique.webp');
+  --atelier-x: 0%; --atelier-y: 0%;
+}
+:where(html[data-theme="atelier"]) .carte[data-couleur="coeur"] { --atelier-planche: url('/assets/atelier-coeur.webp'); }
+:where(html[data-theme="atelier"]) .carte[data-couleur="carreau"] { --atelier-planche: url('/assets/atelier-carreau.webp'); }
+:where(html[data-theme="atelier"]) .carte[data-couleur="trefle"] { --atelier-planche: url('/assets/atelier-trefle.webp'); }
+:where(html[data-theme="atelier"]) .carte[data-rang="1"] { --atelier-x: 0.000000%; --atelier-y: 0.000000%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="2"] { --atelier-x: 33.333333%; --atelier-y: 0.000000%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="3"] { --atelier-x: 66.666667%; --atelier-y: 0.000000%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="4"] { --atelier-x: 100.000000%; --atelier-y: 0.000000%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="5"] { --atelier-x: 0.000000%; --atelier-y: 33.333333%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="6"] { --atelier-x: 33.333333%; --atelier-y: 33.333333%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="7"] { --atelier-x: 66.666667%; --atelier-y: 33.333333%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="8"] { --atelier-x: 100.000000%; --atelier-y: 33.333333%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="9"] { --atelier-x: 0.000000%; --atelier-y: 66.666667%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="10"] { --atelier-x: 33.333333%; --atelier-y: 66.666667%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="11"] { --atelier-x: 66.666667%; --atelier-y: 66.666667%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="12"] { --atelier-x: 100.000000%; --atelier-y: 66.666667%; }
+:where(html[data-theme="atelier"]) .carte[data-rang="13"] { --atelier-x: 0.000000%; --atelier-y: 100.000000%; }
+:where(html[data-theme="atelier"]) .carte:not(.dos)::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--atelier-planche) var(--atelier-x) var(--atelier-y) / 400% 400% no-repeat;
+}
+:where(html[data-theme="atelier"]) .carte.rouge { color: #b82019; }
+:where(html[data-theme="atelier"]) .carte b {
+  z-index: 1; padding: 1px 2px; top: 3%; left: 3%; line-height: .96;
+  font-size: .92em; background: #f5e9d1; border-radius: 2px;
+}
+:where(html[data-theme="atelier"]) .carte i { visibility: hidden; }
+:where(html[data-theme="atelier"]) .carte.joker { --atelier-x: 33.333333%; --atelier-y: 100%; color: #15151e; }
+:where(html[data-theme="atelier"]) .carte.joker b small { display: none; }
+:where(html[data-theme="atelier"]) .carte.joker b { font-family: Arial, Helvetica, sans-serif; font-size: .77em; }
+:where(html[data-theme="atelier"]) .main .carte.joker b { font-size: 0; }
+:where(html[data-theme="atelier"]) .main .carte.joker b::before {
+  content: 'JOKER'; font-size: calc(var(--l) * .19); line-height: 1.15;
+}
+:where(html[data-theme="atelier"]) .carte.dos {
+  background: #1836b8 url('/assets/atelier-pique.webp') 66.666667% 100% / 400% 400% no-repeat;
+}
+:where(html[data-theme="atelier"]) .main .nouvelle:not(.choisie) {
+  box-shadow: 0 0 0 2px var(--or), 0 2px 5px #15151e77;
+}
+
+html[data-theme="atelier"] :is(.panneau,.discussion,.scrutin) {
+  border-radius: 0; background: var(--atelier-papier); color: var(--atelier-encre);
+  box-shadow: 0 0 0 2px var(--atelier-encre), 7px 7px var(--atelier-bleu), 0 18px 48px #0a143966;
+}
+/* Chat : une petite page d'atelier, en tête d'impression et filets
+   colorés. Le champ, l'historique, le compteur et Entrée gardent leur rôle. */
+html[data-theme="atelier"] .ouvrir {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--atelier-menthe); padding-inline: 10px;
+}
+html[data-theme="atelier"] .ouvrir::before {
+  content: ''; width: 15px; height: 15px; flex: none;
+  background: radial-gradient(circle at 50% 43%,#15151e 0 42%,transparent 44%),
+    linear-gradient(135deg,transparent 0 50%,#15151e 51% 80%,transparent 81%) 2px 8px / 8px 7px no-repeat;
+}
+html[data-theme="atelier"] .ouvrir b:not(:empty) {
+  margin-left: 0; border-radius: 0; background: var(--atelier-rouge); color: white;
+}
+html[data-theme="atelier"] .ouvrir kbd { margin-left: 0; }
+html[data-theme="atelier"] .discussion {
+  border: 1px solid #15151e; box-shadow: 3px 5px #15151e, 7px 8px var(--atelier-menthe), 0 16px 35px #15151e55;
+}
+html[data-theme="atelier"] .titre-chat {
+  display: block; flex: none; margin: 0; padding: 8px 15px; border-bottom: 1px solid #15151e;
+  color: #fff5e0; font-size: 14px; font-weight: 850; letter-spacing: .11em; text-transform: uppercase;
+  background: radial-gradient(circle at 88% 50%,var(--atelier-corail) 0 15px,transparent 15.5px),
+    linear-gradient(90deg,var(--atelier-nuit) 0 76%,var(--atelier-menthe) 76% 88%,var(--atelier-citron) 88%);
+}
+html[data-theme="atelier"] .fil { padding: 10px 12px; }
+html[data-theme="atelier"] .fil p {
+  margin-bottom: 8px; padding: 6px 8px 7px 10px;
+  border: 1px solid #15151e27; border-left: 4px solid var(--atelier-petrole); background: #fff6e3;
+}
+html[data-theme="atelier"] .fil p.moi { border-left-color: var(--atelier-corail); background: #eddfd7; }
+html[data-theme="atelier"] .fil strong { color: var(--atelier-petrole); font-size: 12px; font-weight: 850; }
+html[data-theme="atelier"] .fil .moi strong { color: #9c2c27; }
+html[data-theme="atelier"] .fil time { color: #58545d; font-size: 10px; }
+html[data-theme="atelier"] .fil span { margin-top: 3px; line-height: 1.4; }
+html[data-theme="atelier"] .discussion input { border: 0; border-top: 2px solid #15151e; background: #fff9eb; }
+html[data-theme="atelier"] .discussion input:focus-visible { box-shadow: inset 0 0 0 2px #20596b; }
+html[data-theme="atelier"] :is(.scrutin span,.panneau th,.membres small,.etalage h3 small) { color: #514a52; }
+html[data-theme="atelier"] :is(#message,.bulle) {
+  background: var(--atelier-papier); color: #15151e; border-radius: 0;
+  box-shadow: 2px 2px #15151e, 0 3px 15px #15151e66;
+}
+html[data-theme="atelier"] .bulle {
+  background: linear-gradient(90deg, var(--atelier-menthe) 0 6px, var(--atelier-papier) 6px);
+  border: 1px solid #15151e; padding-left: 14px;
+}
+html[data-theme="atelier"] .cri {
+  color: var(--atelier-citron); font-family: Arial, Helvetica, sans-serif; font-weight: 850;
+  text-transform: uppercase; text-shadow: 2px 2px #15151e;
+}
+html[data-theme="atelier"] .eclat:not(.or) { color: var(--atelier-corail); }
+@media (max-width: 760px) {
+  html[data-theme="atelier"] .tapis { background-size: cover; background-position: center; }
+  html[data-theme="atelier"] .accueil { padding: 26px 18px; }
+  html[data-theme="atelier"] .plaque { padding-left: 16px; }
+  html[data-theme="atelier"] .plaque::before { width: 10px; }
+  html[data-theme="atelier"] .actions button { font-size: 11px; gap: 4px; padding-inline: 6px; }
+  html[data-theme="atelier"] .actions button::before { width: 10px; height: 11px; }
+  html[data-theme="atelier"] body.en-partie #chat:not([hidden]) {
+    display: flex; justify-content: flex-end; position: relative; margin-top: -54px; padding: 0 8px 8px;
+  }
+  html[data-theme="atelier"] body.en-partie .ouvrir { position: relative; right: auto; bottom: auto; }
+}
+@media (max-width: 380px) {
+  html[data-theme="atelier"] .accueil .ligne button { padding-inline: 8px; }
+}

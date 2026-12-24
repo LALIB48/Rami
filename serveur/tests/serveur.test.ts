@@ -123,15 +123,17 @@ test('le serveur ne sert que les fichiers du jeu', async () => {
   for (const c of ['/package.json', '/serveur/src/salon.ts', '/moteur/src/..%2f..%2fpackage.json', '/assets/inconnu.webp', '/assets/..%2fpackage.json']) assert.equal(await code(c), 404);
 });
 
-test('les thèmes Bled, Arcane et Pixel sont servis comme des ressources graphiques publiques', async () => {
-  for (const theme of ['bled', 'arcane', 'pixel']) {
+test('les thèmes Bled, Arcane, Pixel et Atelier sont servis comme des ressources graphiques publiques', async () => {
+  for (const theme of ['bled', 'arcane', 'pixel', 'atelier']) {
     const css = await fetch(`http://${adresse}/theme-${theme}.css`);
     assert.equal(css.status, 200);
     assert.match(css.headers.get('content-type') ?? '', /text\/css/);
     assert.ok((await css.text()).includes(`data-theme="${theme}"`));
   }
   for (const fichier of ['bled-palais.webp', 'bled-figures.webp',
-    'arcane-tapis.webp', 'arcane-salle.webp', 'arcane-cartes.webp']) {
+    'arcane-tapis.webp', 'arcane-salle.webp', 'arcane-cartes.webp',
+    'atelier-tapis.webp', 'atelier-pique.webp', 'atelier-coeur.webp',
+    'atelier-carreau.webp', 'atelier-trefle.webp']) {
     const res = await fetch(`http://${adresse}/assets/${fichier}`);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'image/webp');
@@ -150,6 +152,8 @@ test('les thèmes Bled, Arcane et Pixel sont servis comme des ressources graphiq
   assert.equal(module.status, 200);
   assert.match(module.headers.get('content-type') ?? '', /text\/javascript/);
   assert.equal((await fetch(`http://${adresse}/client/art/pixel.mjs`)).status, 404);
+  assert.equal((await fetch(`http://${adresse}/client/art/atelier.py`)).status, 404);
+  assert.equal((await fetch(`http://${adresse}/assets/atelier-inconnu.webp`)).status, 404);
 });
 
 /** Un autre serveur, à la mémoire vide : ce que devient Render après une sieste. */
