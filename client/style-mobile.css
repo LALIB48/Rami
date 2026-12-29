@@ -234,6 +234,10 @@ html.mobile-ui[data-theme] .en-partie #message, html.mobile-ui .en-partie #messa
   html.mobile-ui .sieges .plaque { gap: 1px 3px; }
   html.mobile-ui .sieges .tas { width: 23px; --l: 17px; }
 }
+/* Sur un portrait très court, privilégier la lisibilité du tapis ; la page peut défiler. */
+@media (max-height: 700px) and (orientation: portrait) {
+  html.mobile-ui[data-theme] .tapis, html.mobile-ui .tapis { flex-basis: 285px; min-height: 285px; }
+}
 @media (max-height: 430px) and (orientation: landscape) {
   html.mobile-ui { --l: clamp(43px, min(6.6vw, 12vh), 55px); }
   html.mobile-ui .en-partie main { gap: 3px; }
