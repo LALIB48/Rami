@@ -119,6 +119,8 @@ test('pseudo déjà pris, salon inconnu, message illisible', async () => {
 test('le serveur ne sert que les fichiers du jeu', async () => {
   const code = async (c: string) => (await fetch(`http://${adresse}${c}`)).status;
   assert.equal(await code('/'), 200);
+  assert.equal(await code('/style-mobile.css'), 200);
+  assert.equal(await code('/client/src/mobile.ts'), 200);
   assert.equal(await code('/moteur/src/index.ts'), 200);
   for (const c of ['/package.json', '/serveur/src/salon.ts', '/moteur/src/..%2f..%2fpackage.json', '/assets/inconnu.webp', '/assets/..%2fpackage.json']) assert.equal(await code(c), 404);
 });

@@ -4,6 +4,7 @@ import { compter, estLibre, lireCombinaison, points, type Vue, type VueJoueur } 
 import { bouton, carte, desordre, dos, duree, el } from './affichage.ts';
 import { agir, aPoser, carteDe, cartesDe, chercherCibles, completerTable, coup, dams, dire, exclure, jeu, lancer, pourFinir, type Etat, type Panneau } from './jeu.ts';
 import { NB_CARTES, type Action } from './raccourcis.ts';
+import { installerGestesMain, modeMobile } from './mobile.ts';
 
 /** Où s'assoient les autres, de gauche à droite. Le nombre est en % de la largeur. */
 const PLACES: Record<number, ('gauche' | 'droite' | number)[]> = {
@@ -27,10 +28,15 @@ export function table(e: Etat, v: Vue): Node[] {
   const places = PLACES[autres.length]!;
   const ouvrir = (p: Panneau) => () => { jeu.panneau = p; jeu.dessiner(); };
   return [
-    el('nav', { className: 'gauche' }, !v.resultat && bouton('Dams', () => agir('dams'), !e.vote, '', jeu.raccourcis.nom('dams')),
+    el('nav', { className: 'gauche desktop-nav' }, !v.resultat && bouton('Dams', () => agir('dams'), !e.vote, '', jeu.raccourcis.nom('dams')),
       bouton('Temps', ouvrir('temps'), true, '', jeu.raccourcis.nom('temps'))),
-    el('nav', {}, bouton('Défausses', ouvrir('defausses'), true, '', jeu.raccourcis.nom('defausses')),
+    el('nav', { className: 'desktop-nav' }, bouton('Défausses', ouvrir('defausses'), true, '', jeu.raccourcis.nom('defausses')),
       bouton('Touches', ouvrir('raccourcis')), bouton('Salon', ouvrir('salon'))),
+    el('nav', { className: 'mobile-nav', ariaLabel: 'Menu de la partie' },
+      bouton(`Salon ${e.code}`, ouvrir('salon'), true, 'mobile-salon'),
+      el('div', { className: 'mobile-nav-outils' },
+        !v.resultat && bouton('Dams', () => agir('dams'), !e.vote),
+        bouton('Temps', ouvrir('temps')), bouton('Défausses', ouvrir('defausses')))),
     e.vote ? scrutin(e, e.vote) : v.veto && jeu.mainGardee !== e.donne && proposerVeto(e, v),
     el('div', { className: `tapis ${places.includes('gauche') ? 'cotes' : ''}` },
       el('div', { className: 'sieges' }, ...autres.map((j, k) => siege(e, v, j, places[k]!))),
@@ -75,7 +81,7 @@ function plaque(e: Etat, v: Vue, j: VueJoueur): HTMLElement {
       j.aTalle && el('span', { className: 'jeton or', title: 'A tallé' }, 'T')),
     el('span', {}, `${j.score} / ${v.limite}`),
     el('small', {}, `${j.nbCartes} carte${j.nbCartes > 1 ? 's' : ''}`),
-    el('small', { className: 'etat' }, etat || '\u00A0')); // ligne toujours là, pour que rien ne bouge
+    el('small', { className: `etat${etat ? '' : ' etat-vide'}` }, etat || '\u00A0')); // ligne stable sur ordinateur
   // Raccourci de l'hôte pour ceux qu'on veut le plus souvent retirer : absents, ou en attente.
   if (e.hote === jeu.moi && j.id !== jeu.moi && (j.attend || !connecte)) {
     const b = bouton('✕', () => exclure(j.id, j.nom), true, 'retirer');
@@ -178,6 +184,7 @@ function statut(v: Vue): string {
 
 function maMain(v: Vue, moi: VueJoueur): HTMLElement {
   const r = jeu.rangement;
+  const mobile = modeMobile();
   const ramassee = v.doitPoser ? v.carteDuTour : null;
   const enJeu = v.carteDuTour !== null;
 
@@ -185,13 +192,13 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
     const n = r.ordre.indexOf(id);
     const choisie = r.selection.includes(id) || !!r.choix?.has(id);
     const b = carte(carteDe(id)!, (ev) => {
-      if (ev.ctrlKey || ev.metaKey) r.basculer(id);
+      if (mobile || ev.ctrlKey || ev.metaKey) r.basculer(id);
       else r.selectionner(id);
       jeu.dessiner();
     }, `${choisie ? 'choisie' : ''} ${r.curseur === id ? 'curseur' : ''} ${id === v.carteDuTour ? 'nouvelle' : ''}`);
     b.setAttribute('aria-pressed', String(choisie));
     if (n < NB_CARTES) b.append(el('kbd', {}, jeu.raccourcis.nom(`carte${n + 1}`)));
-    b.draggable = true;
+    b.draggable = !mobile;
     b.ondragstart = (ev) => ev.dataTransfer?.setData('text/plain', id);
     b.ondragover = (ev) => ev.preventDefault();
     b.ondrop = (ev) => {
@@ -207,8 +214,9 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
     if (ids.length === 1) return dessinerCarte(ids[0]!);
     const c = lireCombinaison(cartesDe(ids));
     const valeur = c && `${c.type === 'tierce' ? 'tiercé' : 'suivi'}${estLibre(c, ramassee) ? ' libre' : ''}, ${points(c)}`;
-    const etiquette = el('button', { type: 'button', draggable: true, title: 'Sélectionner tout le groupe' }, valeur ?? 'groupe');
-    etiquette.onclick = (ev) => { r.selectionnerGroupe(ids[0], ev.ctrlKey || ev.metaKey); jeu.dessiner(); };
+    const etiquette = el('button', { type: 'button', draggable: !mobile, title: 'Sélectionner tout le groupe' }, valeur ?? 'groupe');
+    etiquette.dataset.groupeId = ids[0]!;
+    etiquette.onclick = (ev) => { r.selectionnerGroupe(ids[0], mobile || ev.ctrlKey || ev.metaKey); jeu.dessiner(); };
     etiquette.ondragstart = (ev) => { r.selection = [...ids]; ev.dataTransfer?.setData('text/plain', ids[0]!); };
     const tenu = ids.every((id) => r.selection.includes(id));
     return el('div', { className: `groupe ${c ? 'valable' : ''} ${tenu ? 'tenu' : ''}` }, el('span', {}, ...ids.map(dessinerCarte)), etiquette);
@@ -220,6 +228,7 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
     r.glisser(ev.dataTransfer?.getData('text/plain') ?? '', null);
     jeu.dessiner();
   };
+  if (mobile) installerGestesMain(main, r, jeu.dessiner);
 
   const prets = aPoser();
   const { total, sansJoker } = compter(prets.combinaisons);
@@ -227,21 +236,33 @@ function maMain(v: Vue, moi: VueJoueur): HTMLElement {
   const ferme = v.main.length === 1 && v.avantMoi.length > 0; // fermer trop tôt
   const seuil = v.record === null ? '71 sans joker' : `71 sans joker et plus de ${v.record} au total`;
   const detail = sansJoker < total ? ` dont ${sansJoker} sans joker` : '';
+  const nbSelection = r.choix?.size ?? r.selection.length;
+  const fleche = (a: 'gauche' | 'droite', symbole: string, label: string) => {
+    const b = action(a, symbole, r.selection.length > 0, 'mobile-only mobile-fleche');
+    b.title = label; b.setAttribute('aria-label', label);
+    return b;
+  };
   return el('div', { className: 'zone-main' },
-    el('p', { className: 'statut' }, statut(v), !moi.aTalle && el('span', {}, `${total} points ${prets.choisi ? 'sélectionnés' : 'groupés'}${detail}. Pour taller : ${seuil}`)),
+    el('p', { className: 'statut' }, el('span', { className: 'statut-tour' }, statut(v)), !moi.aTalle && el('span', { className: 'statut-points' }, `${total} points ${prets.choisi ? 'sélectionnés' : 'groupés'}${detail}. Pour taller : ${seuil}`),
+      el('span', { className: 'mobile-only mobile-selection' }, nbSelection ? `${nbSelection} sélectionnée${nbSelection > 1 ? 's' : ''}` : 'Toucher pour choisir · Maintenir pour glisser')),
     main,
     el('div', { className: 'actions' },
-      action('piocher', 'Piocher', v.peutPiocher, 'principal'),
-      v.doitPoser ? action('rendre', 'Rendre') : action('ramasser', 'Ramasser', v.peutRamasser, 'principal'),
-      action('jeter', 'Jeter', enJeu && !v.doitPoser && !ferme && r.selection.length === 1, 'principal'),
-      action('poser', moi.aTalle ? 'Poser' : peutPoser ? `Taller ${total}` : 'Taller', peutPoser, 'principal'),
-      action('completer', 'Compléter', enJeu && moi.aTalle && r.selection.length > 0, 'principal'),
-      action('finir', 'Finir', !!pourFinir(v), 'principal'),
-      action('grouper', r.choix ? 'Valider le groupe' : 'Grouper'),
-      action('degrouper', 'Dégrouper', !!r.groupeDe(r.curseur)),
-      action('defaire', 'Défaire'),
-      action('trierCouleur', 'Tri couleur'),
-      action('trierValeur', 'Tri valeur')));
+      el('div', { className: 'actions-jeu', ariaLabel: 'Actions de jeu' },
+        action('piocher', 'Piocher', v.peutPiocher, 'principal'),
+        v.doitPoser ? action('rendre', 'Rendre') : action('ramasser', 'Ramasser', v.peutRamasser, 'principal'),
+        action('jeter', 'Jeter', enJeu && !v.doitPoser && !ferme && r.selection.length === 1, 'principal'),
+        action('poser', moi.aTalle ? 'Poser' : peutPoser ? `Taller ${total}` : 'Taller', peutPoser, 'principal'),
+        action('completer', 'Compléter', enJeu && moi.aTalle && r.selection.length > 0, 'principal'),
+        action('finir', 'Finir', !!pourFinir(v), 'principal')),
+      el('div', { className: 'actions-rangement', ariaLabel: 'Ranger la main' },
+        action('grouper', r.choix ? 'Valider le groupe' : 'Grouper', !mobile || !!r.choix || r.selection.length >= 2),
+        action('degrouper', 'Dégrouper', !!r.groupeDe(r.curseur)),
+        action('defaire', 'Défaire'),
+        action('trierCouleur', 'Tri couleur'),
+        action('trierValeur', 'Tri valeur'),
+        action('annuler', 'Effacer', nbSelection > 0 || !!jeu.cibles || !!r.choix, 'mobile-only'),
+        fleche('gauche', '←', 'Déplacer la sélection à gauche'),
+        fleche('droite', '→', 'Déplacer la sélection à droite'))));
 }
 
 function resultat(e: Etat, v: Vue): HTMLElement {

@@ -1,0 +1,256 @@
+/* La table tactile est une disposition du même jeu, pas un nouveau skin.
+   Les couleurs, cartes et motifs restent ceux du thème choisi. */
+.actions-jeu, .actions-rangement, .chat-entete, .chat-compose { display: contents; }
+html:not(.mobile-ui) :is(.mobile-only,.mobile-nav) { display: none !important; }
+html[data-theme] .statut .statut-tour, .statut .statut-tour { color: inherit; font-weight: 700; }
+
+html.mobile-ui {
+  --mobile-top: max(5px, env(safe-area-inset-top, 0px));
+  --mobile-bottom: max(5px, env(safe-area-inset-bottom, 0px));
+  --mobile-left: max(8px, env(safe-area-inset-left, 0px));
+  --mobile-right: max(8px, env(safe-area-inset-right, 0px));
+  --l: clamp(43px, min(6.6vw, 13.5vh), 60px);
+  -webkit-tap-highlight-color: transparent;
+}
+html.mobile-ui body { font-size: 13px; }
+html.mobile-ui button { touch-action: manipulation; }
+html.mobile-ui kbd { display: none !important; }
+html.mobile-ui input { font-size: 16px; }
+
+/* Accueil et salon : boutons réellement utilisables au toucher, safe area. */
+html.mobile-ui body:not(.en-partie) main {
+  padding: var(--mobile-top) var(--mobile-right) calc(var(--mobile-bottom) + 52px) var(--mobile-left);
+  min-height: 100dvh;
+}
+html.mobile-ui[data-theme] .accueil, html.mobile-ui .accueil {
+  gap: 9px; width: min(100%, 520px); padding: 18px 20px; max-width: 100%;
+}
+html.mobile-ui[data-theme] .accueil h1, html.mobile-ui .accueil h1 { font-size: clamp(26px, 5vw, 36px); }
+html.mobile-ui[data-theme] .accueil button, html.mobile-ui .accueil button { min-height: 44px; padding-inline: 8px; }
+html.mobile-ui .accueil input { min-height: 44px; }
+html.mobile-ui .options-theme { gap: 5px; }
+html.mobile-ui .options-theme button { min-width: 65px; }
+
+/* Plateau paysage : barre compacte, table flexible puis main et deux rangées de commandes. */
+html.mobile-ui .en-partie main {
+  display: flex; flex-direction: column; gap: 6px; height: 100dvh; min-height: 0;
+  padding: var(--mobile-top) var(--mobile-right) var(--mobile-bottom) var(--mobile-left);
+  overflow: auto; overscroll-behavior: contain;
+}
+html.mobile-ui .desktop-nav { display: none; }
+html.mobile-ui .mobile-nav {
+  position: relative; inset: auto; display: flex; justify-content: space-between; align-items: stretch;
+  flex: none; min-height: 40px; margin-right: 75px; gap: 5px; z-index: 6;
+}
+html.mobile-ui .mobile-nav-outils { display: flex; gap: 5px; align-items: stretch; }
+html.mobile-ui[data-theme] .mobile-nav button, html.mobile-ui .mobile-nav button {
+  min-height: 40px; padding-inline: 9px; font-size: 12px; line-height: 1.15;
+}
+html.mobile-ui .mobile-nav .mobile-salon { font-weight: 800; white-space: nowrap; }
+
+/* Joueurs adverses : une rangée lisible. Le compteur remplace l'éventail miniature. */
+html.mobile-ui[data-theme] .tapis, html.mobile-ui .tapis {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: 'sieges sieges' 'centre mien'; align-items: stretch;
+  flex: 1 0 116px; min-height: 116px; width: 100%; margin: 0; padding: 5px 8px 7px;
+  border-width: 6px; border-radius: 22px; overflow: hidden;
+}
+html.mobile-ui[data-theme="atelier"] .tapis, html.mobile-ui[data-theme="pixel"] .tapis { border-radius: 4px; }
+html.mobile-ui .sieges {
+  grid-area: sieges; display: flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 0; max-width: 100%; flex-wrap: nowrap; z-index: 2;
+}
+html.mobile-ui[data-theme] .siege:is(.haut,.gauche,.droite), html.mobile-ui .siege:is(.haut,.gauche,.droite) {
+  position: relative; inset: auto !important; translate: none; flex-direction: row; align-items: center;
+  flex: 1 1 0; max-width: 190px; min-width: 0; gap: 2px;
+}
+html.mobile-ui .personne { display: flex; flex: 1; min-width: 0; }
+html.mobile-ui .eventail { display: none; }
+html.mobile-ui[data-theme] .plaque, html.mobile-ui .plaque {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 5px;
+  align-items: center; justify-items: start; text-align: left;
+  width: 100%; padding: 4px 6px; font-size: 11px; line-height: 1.15; min-width: 0;
+}
+html.mobile-ui[data-theme="atelier"] .plaque { padding-left: 12px; }
+html.mobile-ui[data-theme="atelier"] .plaque::before { width: 7px; }
+html.mobile-ui[data-theme] .plaque > strong, html.mobile-ui .plaque > strong { grid-column: 1 / -1; width: 100%; font-size: 12px; }
+html.mobile-ui[data-theme] .plaque > span, html.mobile-ui .plaque > span { width: auto; font-size: 11px; border: 0; white-space: nowrap; line-height: 1.2; }
+html.mobile-ui[data-theme] .plaque small, html.mobile-ui .plaque small { font-size: 10px; white-space: nowrap; }
+html.mobile-ui .plaque .etat { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html.mobile-ui .plaque .jeton { width: 12px; font-size: 9px; line-height: 13px; margin-left: 3px; vertical-align: 1px; }
+html.mobile-ui .retirer { width: 30px; height: 30px; right: -3px; top: -4px; }
+html.mobile-ui .tas { --l: 24px; flex: none; width: 36px; height: 41px; }
+html.mobile-ui .tas .carte { font-size: calc(var(--l) * .38); }
+html.mobile-ui[data-theme] .tas.mien, html.mobile-ui .tas.mien {
+  grid-area: mien; position: relative; inset: auto; translate: none; align-self: center; margin: 0 3px 0 5px;
+  --l: 30px; width: 44px; height: 48px;
+}
+html.mobile-ui .tas.mien:empty { display: none; }
+
+/* La pioche reste indépendante : les combinaisons peuvent défiler sur le tapis. */
+html.mobile-ui[data-theme] .centre, html.mobile-ui .centre, html.mobile-ui .cotes .centre {
+  grid-area: centre; position: relative; inset: auto; display: flex; align-items: center;
+  justify-content: flex-start; gap: 10px; min-height: 0; height: 100%; padding: 3px 2px 6px 9px;
+}
+html.mobile-ui .pioche { --l: clamp(31px, min(5.5vw, 10vh), 48px); margin-left: 2px; margin-bottom: 5px; }
+html.mobile-ui .pioche small { top: calc(100% + 1px); font-size: 10px; line-height: 1.15; }
+html.mobile-ui .posees {
+  --l: clamp(26px, min(4.5vw, 8.5vh), 40px);
+  flex: 1; max-height: 100%; min-height: 0; height: 100%; min-width: 0; overflow: auto;
+  align-content: safe center; justify-content: safe center; padding: 4px;
+  gap: 6px 8px; overscroll-behavior: contain; scrollbar-width: thin;
+}
+html.mobile-ui .posees.petites { --l: clamp(24px, 3.8vw, 34px); }
+html.mobile-ui .posees.minuscules { --l: clamp(23px, 3vw, 30px); }
+html.mobile-ui .combi, html.mobile-ui .encadree { flex: 0 0 auto; }
+html.mobile-ui .combi > small { top: auto; bottom: -3px; font-size: 10px; }
+html.mobile-ui .plus { min-width: 32px; height: 39px; }
+html.mobile-ui .devise { font-size: clamp(18px, 4vw, 38px); }
+
+/* Main : une seule ligne, taille stable, défilement sans replier les cartes. */
+html.mobile-ui[data-theme] .devant, html.mobile-ui .devant {
+  display: grid; flex: none; grid-template-columns: minmax(92px, 132px) minmax(0, 1fr);
+  gap: 3px 8px; align-items: start; justify-items: stretch; min-height: 0; width: 100%;
+  margin: 0; padding: 4px 4px 5px; z-index: 3; border-top: 1px solid #ffffff20;
+}
+html.mobile-ui .devant > .plaque { grid-column: 1; grid-row: 1; align-self: center; margin: 0; }
+html.mobile-ui .devant > .plaque .etat { display: none; }
+html.mobile-ui .zone-main { display: contents; }
+html.mobile-ui .statut {
+  grid-column: 2; grid-row: 1; display: flex; align-content: center; justify-content: flex-start;
+  flex-wrap: wrap; gap: 1px 10px; padding: 0; font-size: 11px; line-height: 1.2; text-align: left;
+}
+html.mobile-ui .statut .statut-tour { flex-basis: 100%; font-size: 13px; font-weight: 750; }
+html.mobile-ui .statut .statut-points { font-size: 11px; }
+html.mobile-ui[data-theme] .statut .mobile-selection, html.mobile-ui .statut .mobile-selection { color: var(--or); font-weight: 650; font-size: 10px; }
+html.mobile-ui .main {
+  grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: nowrap; justify-content: safe center;
+  align-items: flex-start; width: 100%; min-height: 0; min-width: 0; gap: 4px;
+  padding: 12px 5px 5px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+  scrollbar-color: var(--or) transparent; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;
+  touch-action: pan-x; user-select: none; -webkit-user-select: none;
+}
+html.mobile-ui .main .carte { margin-bottom: 0; touch-action: none; -webkit-touch-callout: none; }
+html.mobile-ui .main .carte:not(.choisie):hover { transform: none; }
+html.mobile-ui .main .carte.choisie { transform: translateY(-8px) !important; box-shadow: 0 0 0 2px var(--or), 0 5px 12px #0009; }
+html.mobile-ui .main .curseur::after { display: none; }
+html.mobile-ui .main .appui-mobile { outline: 2px solid var(--or); outline-offset: 3px; }
+html.mobile-ui .main .en-glisse-mobile { opacity: .45; }
+html.mobile-ui .main .depot-avant { box-shadow: -4px 0 0 1px var(--or), 0 0 0 1px var(--or) !important; }
+html.mobile-ui .main .depot-apres { box-shadow: 4px 0 0 1px var(--or), 0 0 0 1px var(--or) !important; }
+html.mobile-ui .groupe { flex: 0 0 auto; margin: 0 3px; }
+html.mobile-ui .groupe::before { inset: -4px -3px 0; }
+html.mobile-ui .groupe > button { position: relative; margin: 3px 0 0; min-height: 26px; font-size: 10px; touch-action: none; white-space: nowrap; }
+html.mobile-ui .groupe .carte + .carte { margin-left: calc(var(--l) * -.23); }
+html.mobile-ui .fantome-mobile {
+  position: fixed !important; z-index: 120; margin: 0; pointer-events: none; touch-action: none;
+  translate: -50% -50%; transform: rotate(-4deg); box-shadow: 0 8px 24px #000a, 0 0 0 2px var(--or) !important;
+}
+
+/* Les six actions principales ne se mélangent plus avec les outils de classement. */
+html.mobile-ui .actions { grid-column: 1 / -1; grid-row: 3; display: grid; width: 100%; gap: 5px; padding: 0; }
+html.mobile-ui .actions-jeu, html.mobile-ui .actions-rangement { display: grid; width: 100%; gap: 4px; min-width: 0; }
+html.mobile-ui .actions-jeu { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+html.mobile-ui .actions-rangement { grid-template-columns: repeat(6, minmax(0, 1fr)) repeat(2, minmax(35px, .6fr)); }
+html.mobile-ui[data-theme] .actions button, html.mobile-ui .actions button {
+  min-width: 0; width: 100%; justify-content: center; min-height: 42px; padding-inline: 4px;
+  font-size: clamp(11px, 1.7vw, 14px); line-height: 1.15; white-space: normal; font-weight: 700;
+}
+html.mobile-ui[data-theme] .actions-rangement button, html.mobile-ui .actions-rangement button { min-height: 36px; font-size: 11px; }
+html.mobile-ui[data-theme="atelier"] .actions button::before { width: 8px; height: 10px; }
+html.mobile-ui[data-theme="atelier"] .actions button { gap: 3px; }
+html.mobile-ui .actions button:active:not(:disabled) { transform: scale(.97); }
+html.mobile-ui .actions .mobile-fleche { font-size: 17px; }
+html.mobile-ui .resultat, html.mobile-ui .devant > .statut { grid-column: 1 / -1; grid-row: 2; padding: 5px; }
+html.mobile-ui .resultat { gap: 8px; }
+html.mobile-ui .resultat h2 { font-size: 19px; }
+html.mobile-ui .resultat button { min-height: 44px; }
+
+/* Chat repliable : ne vole pas le clavier à l'ouverture, vrai bouton Envoyer. */
+html.mobile-ui[data-theme] body.en-partie #chat:not([hidden]), html.mobile-ui body.en-partie #chat:not([hidden]) {
+  display: block; position: static; margin: 0; padding: 0;
+}
+html.mobile-ui[data-theme] body.en-partie .ouvrir, html.mobile-ui body.en-partie .ouvrir {
+  position: fixed; top: var(--mobile-top); right: var(--mobile-right); left: auto; bottom: auto;
+  min-height: 40px; width: 69px; padding: 0 5px; font-size: 12px; z-index: 72;
+}
+html.mobile-ui body:not(.en-partie) .ouvrir { min-height: 44px; bottom: var(--mobile-bottom); right: var(--mobile-right); left: auto; }
+html.mobile-ui[data-theme] .ouvrir::before { display: none; }
+html.mobile-ui .ouvrir b:not(:empty) { margin-left: 3px; padding: 0 4px; font-size: 10px; }
+html.mobile-ui[data-theme] .discussion, html.mobile-ui .discussion {
+  display: flex; left: auto; right: var(--mobile-right); top: calc(var(--mobile-top) + 47px); bottom: auto;
+  width: min(360px, calc(100vw - var(--mobile-left) - var(--mobile-right)));
+  height: min(300px, calc(100dvh - var(--mobile-top) - var(--mobile-bottom) - 53px));
+  max-height: calc(100dvh - var(--mobile-top) - var(--mobile-bottom) - 53px); z-index: 74;
+}
+html.mobile-ui body:not(.en-partie) .discussion { top: auto; bottom: calc(var(--mobile-bottom) + 50px); }
+html.mobile-ui[data-theme] .discussion[hidden], html.mobile-ui .discussion[hidden] { display: none; }
+html.mobile-ui .chat-entete { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 10px; border-bottom: 1px solid #8885; }
+html.mobile-ui[data-theme] .titre-chat, html.mobile-ui .titre-chat { display: block; font-size: 16px; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+html.mobile-ui .chat-fermer { min-height: 38px; min-width: 42px; font-size: 24px; line-height: 1; background: transparent; border: 0; }
+html.mobile-ui .fil { padding: 8px 10px; font-size: 13px; }
+html.mobile-ui .chat-compose { display: flex; flex: none; align-items: stretch; border-top: 1px solid #8885; gap: 4px; padding: 4px; }
+html.mobile-ui[data-theme] .chat-compose input, html.mobile-ui .chat-compose input { flex: 1; width: 100%; min-width: 0; min-height: 44px; border: 0; }
+html.mobile-ui .chat-envoyer { padding: 0 9px; min-width: 60px; min-height: 44px; color: var(--encre); background: var(--or); border: 0; font-weight: 700; }
+html.mobile-ui .bulle { max-width: 150px; font-size: 11px; padding: 5px 8px; }
+
+/* Panneaux et notifications : réservés au-dessus du tapis, jamais sous les boutons. */
+html.mobile-ui .voile { padding: var(--mobile-top) var(--mobile-right) var(--mobile-bottom) var(--mobile-left); }
+html.mobile-ui[data-theme] .panneau, html.mobile-ui .panneau { padding: 12px; gap: 8px; max-height: 100%; }
+html.mobile-ui .panneau h2 { font-size: 21px; }
+html.mobile-ui .panneau button { min-height: 44px; }
+html.mobile-ui .panneau .touches { grid-template-columns: 1fr; }
+html.mobile-ui .scrutin { top: calc(var(--mobile-top) + 46px); gap: 6px 8px; padding: 8px; font-size: 12px; }
+html.mobile-ui .scrutin strong { font-size: 14px; }
+html.mobile-ui[data-theme] .en-partie #message, html.mobile-ui .en-partie #message {
+  top: calc(var(--mobile-top) + 49px); bottom: auto; padding: 7px 12px; font-size: 12px;
+  pointer-events: none; max-width: calc(100% - var(--mobile-left) - var(--mobile-right));
+}
+
+/* Portrait : plus de hauteur, trois actions par rangée et tous les outils visibles. */
+@media (orientation: portrait) {
+  html.mobile-ui { --l: clamp(43px, 11vw, 57px); }
+  html.mobile-ui[data-theme] .tapis, html.mobile-ui .tapis { flex-basis: 220px; border-radius: 18px; }
+  html.mobile-ui[data-theme="atelier"] .tapis, html.mobile-ui[data-theme="pixel"] .tapis { border-radius: 3px; }
+  html.mobile-ui .sieges { flex-wrap: wrap; justify-content: center; }
+  html.mobile-ui[data-theme] .siege:is(.haut,.gauche,.droite), html.mobile-ui .siege:is(.haut,.gauche,.droite) { flex: 1 1 44%; max-width: 172px; }
+  html.mobile-ui .tas { --l: 20px; width: 29px; height: 32px; }
+  html.mobile-ui .posees { --l: clamp(30px, 8vw, 40px); }
+  html.mobile-ui .pioche { --l: 37px; }
+  html.mobile-ui .actions-jeu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.mobile-ui .actions-rangement { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html.mobile-ui[data-theme] .actions button, html.mobile-ui .actions button { min-height: 44px; font-size: 12px; }
+  html.mobile-ui[data-theme] .actions-rangement button, html.mobile-ui .actions-rangement button { min-height: 39px; font-size: 11px; }
+  html.mobile-ui .main { padding-top: 15px; }
+  html.mobile-ui[data-theme] .mobile-nav button, html.mobile-ui .mobile-nav button { padding-inline: 5px; font-size: 11px; }
+  html.mobile-ui .mobile-nav, html.mobile-ui .mobile-nav-outils { gap: 3px; }
+  html.mobile-ui .mobile-nav { margin-right: 62px; }
+  html.mobile-ui[data-theme] body.en-partie .ouvrir, html.mobile-ui body.en-partie .ouvrir { width: 56px; }
+  html.mobile-ui[data-theme] .accueil, html.mobile-ui .accueil { padding: 20px 14px; }
+}
+@media (max-width: 350px) and (orientation: portrait) {
+  html.mobile-ui[data-theme] .sieges .plaque > span, html.mobile-ui .sieges .plaque > span,
+  html.mobile-ui[data-theme] .sieges .plaque small, html.mobile-ui .sieges .plaque small { font-size: 9px; }
+  html.mobile-ui .sieges .plaque { gap: 1px 3px; }
+  html.mobile-ui .sieges .tas { width: 23px; --l: 17px; }
+}
+@media (max-height: 430px) and (orientation: landscape) {
+  html.mobile-ui { --l: clamp(43px, min(6.6vw, 12vh), 55px); }
+  html.mobile-ui .en-partie main { gap: 3px; }
+  html.mobile-ui[data-theme] .tapis, html.mobile-ui .tapis { flex-basis: 120px; min-height: 120px; padding: 4px; border-width: 5px; }
+  html.mobile-ui[data-theme] .sieges .plaque, html.mobile-ui .sieges .plaque { padding-block: 3px; min-height: 34px; }
+  html.mobile-ui .sieges .plaque .etat-vide { display: none; }
+  html.mobile-ui .sieges .plaque .etat { font-size: 9px; }
+  html.mobile-ui .pioche { --l: clamp(28px, 8vh, 36px); margin-bottom: 0; }
+  html.mobile-ui .pioche small { top: auto; bottom: -3px; background: #191613e8; color: #fff; border-radius: 4px; }
+  html.mobile-ui .posees { --l: clamp(24px, 7vh, 34px); }
+  html.mobile-ui .devant > .plaque { padding-block: 3px; }
+  html.mobile-ui .main { padding-top: 10px; padding-bottom: 2px; }
+  html.mobile-ui[data-theme] .groupe, html.mobile-ui .groupe { display: flex; align-items: stretch; gap: 3px; }
+  html.mobile-ui[data-theme] .groupe > button, html.mobile-ui .groupe > button {
+    flex: none; width: 49px; min-height: 44px; margin: 0; padding: 2px; font-size: 9px; line-height: 1.15; white-space: normal;
+  }
+  html.mobile-ui[data-theme] .actions-rangement button, html.mobile-ui .actions-rangement button { min-height: 34px; }
+  html.mobile-ui[data-theme] .devant, html.mobile-ui .devant { gap: 2px 6px; padding: 3px; }
+  html.mobile-ui .actions { gap: 3px; }
+}

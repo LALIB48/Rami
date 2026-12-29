@@ -1,6 +1,18 @@
-# Rami Tallage — prototype Android (phase 1)
+# Rami Tallage - prototype Android (phase 2, v0.2.0)
 
 La branche `mobile` garde le client HTML/TypeScript/CSS, le moteur, les bots et le serveur Node existants. Vite produit un client statique dans `dist/`; Capacitor l'embarque dans l'application Android. Les cinq thèmes sont compilés avec leurs images. Aucun changement de règles, de protocole ou de serveur n'est requis.
+
+## Interface tactile (phase 2)
+
+Le paysage est recommandé pour jouer, mais le portrait reste utilisable. La disposition s'adapte aux dimensions et à l'orientation de l'écran sans verrouiller la rotation. Les cinq thèmes réutilisent leurs cartes, textures et palettes d'origine.
+
+- Toucher une carte pour la sélectionner ou la désélectionner ; toucher plusieurs cartes pour former une combinaison, puis **Grouper**.
+- Balayer horizontalement pour faire défiler la main. Maintenir brièvement une carte ou l'étiquette d'un groupe, puis glisser pour réorganiser la main. Les flèches permettent aussi de déplacer la sélection.
+- Les six actions de jeu et les outils de rangement ont des rangées distinctes ; les actions non disponibles restent désactivées.
+- Les combinaisons posées peuvent défiler sur le tapis. Les adversaires affichent leur état, leur score et leur nombre de cartes.
+- **Chat** ouvre un panneau repliable sans afficher automatiquement le clavier ; le bouton **Envoyer** transmet le message.
+
+La table desktop et ses raccourcis restent disponibles avec l'interface historique. Sur les écrans très petits, le défilement vertical garantit l'accès aux commandes. Les gestes de rangement sont locaux : aucune carte n'est jouée par un glisser-déposer.
 
 ## Tester le web comme avant
 
@@ -38,4 +50,6 @@ Le workflow GitHub Actions **Prototype Android** vérifie le TypeScript, lance l
 
 Checklist de smoke test sur téléphone : ouvrir l'application, changer chacun des cinq thèmes, créer un salon, rejoindre ce salon depuis le navigateur, lancer une partie avec des bots, vérifier que le lien d'invitation ouvre le site web public et que la reconnexion fonctionne après une coupure réseau.
 
-L'identifiant `com.ramitallage.app` est provisoire. Les icônes de lancement, le design tactile, la disposition mobile et la gestion du cycle de vie seront peaufinés dans les phases suivantes. Pas de mode hors ligne ni de version iOS à ce stade.
+Pour la phase 2, tester aussi les deux orientations, la sélection multiple, le groupement et dégroupement, le glisser-déposer et le défilement d'une main de 15 cartes ou plus, les commandes de pose et de défausse, le chat avec clavier ouvert, et les écrans de fin de manche. Les tests unitaires du client vérifient notamment la distinction entre le balayage et le maintien, la destination d'un glissement et le rangement d'une combinaison. Une nouvelle compilation CI de l'APK de débogage peut être signée avec une clé différente : si Android refuse la mise à jour par-dessus la phase 1, désinstaller l'ancien prototype avant d'installer le nouveau (les préférences et la session locales seront effacées).
+
+L'identifiant `com.ramitallage.app` est provisoire. Les icônes de lancement, les tests sur appareils physiques et la gestion du cycle de vie restent à approfondir dans les phases suivantes. Pas de mode hors ligne ni de version iOS à ce stade.

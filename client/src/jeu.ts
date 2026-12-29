@@ -7,6 +7,7 @@ import type { MessageServeur } from '../../serveur/src/protocole.ts';
 import { envoyer } from './connexion.ts';
 import { Raccourcis, type Action } from './raccourcis.ts';
 import { Rangement } from './rangement.ts';
+import { modeMobile } from './mobile.ts';
 
 export type Etat = Extract<MessageServeur, { type: 'etat' }>;
 /** Un endroit de la table où la sélection peut aller. */
@@ -148,7 +149,7 @@ export function completerTable(v: Vue, clic?: { combinaison: number; aGauche: bo
   if (liste.length === 1) return coup(liste[0]!.coup);
   jeu.cibles = { liste, i: 0 };
   const t = jeu.raccourcis;
-  dire(`Plusieurs places possibles : ${t.nom('gauche')} ${t.nom('droite')} pour choisir, ${t.nom('selectionner')} pour valider.`);
+  dire(modeMobile() ? 'Touche une combinaison surlignée pour choisir où poser.' : `Plusieurs places possibles : ${t.nom('gauche')} ${t.nom('droite')} pour choisir, ${t.nom('selectionner')} pour valider.`);
 }
 
 const DOUBLE = 320; // ms entre deux Espace pour faire un double appui
@@ -209,7 +210,7 @@ export function agir(action: Action): void {
     case 'droite': rangement.avancer(1); break;
     case 'grouper':
       rangement.grouper((ids) => lireCombinaison(cartesDe(ids))?.cartes.map((c) => c.id) ?? ids);
-      if (rangement.choix) dire(`Coche les cartes avec ${raccourcis.nom('selectionner')}, puis appuie encore sur ${raccourcis.nom('grouper')}.`);
+      if (rangement.choix) dire(modeMobile() ? 'Touche les cartes désirées, puis Valider le groupe.' : `Coche les cartes avec ${raccourcis.nom('selectionner')}, puis appuie encore sur ${raccourcis.nom('grouper')}.`);
       break;
     case 'degrouper': rangement.degrouper(); break;
     case 'annuler': rangement.annuler(); break;

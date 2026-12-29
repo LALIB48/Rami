@@ -7,6 +7,7 @@ import type { MessageChat } from '../../serveur/src/protocole.ts';
 import { el } from './affichage.ts';
 import { envoyer } from './connexion.ts';
 import { jeu } from './jeu.ts';
+import { modeMobile } from './mobile.ts';
 
 const racine = document.getElementById('chat')!;
 const bulles = document.getElementById('bulles')!;
@@ -15,11 +16,16 @@ const liste = el('div', { className: 'fil', role: 'log' });
 const champ = el('input', { id: 'message-chat', placeholder: 'Ton message', maxLength: 300, autocomplete: 'off' });
 // Le titre est visible dans Atelier ; les autres thèmes gardent leur agencement.
 const titre = el('h2', { className: 'titre-chat' }, 'Chat');
-const panneau = el('section', { className: 'discussion', hidden: true }, titre, liste, champ);
+const fermerBouton = el('button', { type: 'button', className: 'chat-fermer mobile-only', ariaLabel: 'Fermer le chat', onclick: () => fermerChat() }, '×');
+const envoyerBouton = el('button', { type: 'button', className: 'chat-envoyer mobile-only', onclick: () => envoyerMessage() }, 'Envoyer');
+const panneau = el('section', { className: 'discussion', hidden: true, id: 'discussion-chat' },
+  el('header', { className: 'chat-entete' }, titre, fermerBouton), liste,
+  el('div', { className: 'chat-compose' }, champ, envoyerBouton));
 panneau.setAttribute('aria-label', 'Chat du salon');
 const compteur = el('b', {});
 const touche = el('kbd', {});
 const bouton = el('button', { type: 'button', className: 'ouvrir', onclick: () => (panneau.hidden ? ouvrir(true) : fermerChat()) }, 'Chat', compteur, touche);
+bouton.setAttribute('aria-controls', panneau.id);
 racine.append(panneau, bouton);
 
 let nonLus = 0;
@@ -32,6 +38,7 @@ export function actualiserChat(): void {
   touche.textContent = jeu.raccourcis.nom('chat');
   compteur.textContent = nonLus ? String(nonLus) : '';
   bouton.setAttribute('aria-label', nonLus ? `Chat, ${nonLus} non lus` : 'Chat');
+  bouton.setAttribute('aria-expanded', String(!panneau.hidden));
 }
 
 export function ouvrir(garder = false): void {
@@ -40,24 +47,29 @@ export function ouvrir(garder = false): void {
   nonLus = 0;
   actualiserChat();
   liste.scrollTop = liste.scrollHeight;
-  champ.focus();
+  if (!modeMobile() || !garder) champ.focus();
 }
 
 function fermerChat(): void {
   epingle = false;
   panneau.hidden = true;
   champ.blur();
+  bouton.setAttribute('aria-expanded', 'false');
+}
+
+function envoyerMessage(): void {
+  const texte = champ.value.trim();
+  if (texte) envoyer({ type: 'chat', texte });
+  champ.value = '';
+  if (epingle) champ.blur();
+  else fermerChat();
 }
 
 champ.addEventListener('keydown', (e) => {
   e.stopPropagation(); // les raccourcis du jeu ne doivent pas réagir à ce qu'on écrit
   if (e.key === 'Escape') return fermerChat();
   if (e.key !== 'Enter' || e.isComposing) return;
-  const texte = champ.value.trim();
-  if (texte) envoyer({ type: 'chat', texte });
-  champ.value = '';
-  if (epingle) champ.blur();
-  else fermerChat();
+  envoyerMessage();
 });
 
 export function viderChat(): void {

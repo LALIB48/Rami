@@ -12,10 +12,12 @@ import { Rangement } from './rangement.ts';
 import { table } from './table.ts';
 import { initialiserPixel } from './pixel.ts';
 import { initialiserTheme } from './theme.ts';
+import { initialiserMobile, modeMobile } from './mobile.ts';
 
 const app = document.getElementById('app')!;
 initialiserTheme();
 initialiserPixel(app);
+initialiserMobile(() => jeu.dessiner());
 
 const CLE_NOM = 'rami-pseudo';
 
@@ -81,7 +83,7 @@ addEventListener('pointerup', finGeste);
 addEventListener('pointercancel', () => { if (!glisse) finGeste(); });
 addEventListener('dragend', () => { glisse = false; finGeste(); });
 // Souris relâchée hors de la fenêtre : on s'en rend compte à son retour.
-addEventListener('pointermove', (e) => { if (geste && !glisse && !e.buttons) finGeste(); });
+addEventListener('pointermove', (e) => { if (geste && !glisse && e.pointerType === 'mouse' && !e.buttons) finGeste(); });
 
 /** Ce qui est à l'écran, pour savoir quoi animer. */
 let affichee: { vue: Vue; donne: number } | null = null;
@@ -94,6 +96,11 @@ function dessiner(): void {
   const avant = affichee && photographier(app);
   const champ = document.activeElement?.id; // un champ en cours de saisie garde le curseur
   const defilement = app.querySelector('.panneau')?.scrollTop ?? 0;
+  const mainAvant = app.querySelector<HTMLElement>('.main');
+  const poseesAvant = app.querySelector<HTMLElement>('.posees');
+  const mainGauche = mainAvant?.scrollLeft ?? 0;
+  const tableHaut = poseesAvant?.scrollTop ?? 0;
+  const tableGauche = poseesAvant?.scrollLeft ?? 0;
 
   document.body.classList.toggle('en-partie', !!vue);
   actualiserChat();
@@ -103,6 +110,23 @@ function dessiner(): void {
     const p = panneau(e, vue, () => quitter());
     app.replaceChildren(...table(e, vue), ...(p ? [p] : []));
     if (p) app.querySelector('.panneau')!.scrollTop = defilement;
+    if (modeMobile()) {
+      const main = app.querySelector<HTMLElement>('.main');
+      const posees = app.querySelector<HTMLElement>('.posees');
+      if (main) {
+        main.scrollLeft = mainGauche;
+        const nouvelle = vue.carteDuTour && !affichee?.vue.main.some(c => c.id === vue.carteDuTour);
+        if (nouvelle && jeu.rangement.selection.includes(vue.carteDuTour!)) {
+          const carte = Array.from(main.querySelectorAll<HTMLElement>('.carte[data-id]')).find(c => c.dataset.id === vue.carteDuTour);
+          if (carte) {
+            const m = main.getBoundingClientRect(), c = carte.getBoundingClientRect();
+            if (c.right > m.right) main.scrollLeft += c.right - m.right + 10;
+            if (c.left < m.left) main.scrollLeft -= m.left - c.left + 10;
+          }
+        }
+      }
+      if (posees) { posees.scrollTop = tableHaut; posees.scrollLeft = tableGauche; }
+    }
     animer(app, avant, affichee?.vue ?? null, vue, jeu.moi, affichee?.donne !== e.donne && !vue.resultat && enTrainDeDistribuer(vue));
   }
   affichee = e && vue ? { vue, donne: e.donne } : null;

@@ -20,6 +20,7 @@ async function fichier(chemin: string): Promise<{ type: string; contenu: string 
   const lire = (f: string) => readFile(new URL(f, RACINE), 'utf8');
   if (chemin === '/') return { type: 'text/html', contenu: await lire('client/index.html') };
   if (chemin === '/style.css') return { type: 'text/css', contenu: await lire('client/style.css') };
+  if (chemin === '/style-mobile.css') return { type: 'text/css', contenu: await lire('client/style-mobile.css') };
   if (chemin === '/theme-bled.css') return { type: 'text/css', contenu: await lire('client/theme-bled.css') };
   if (chemin === '/theme-arcane.css') return { type: 'text/css', contenu: await lire('client/theme-arcane.css') };
   if (chemin === '/theme-pixel.css') return { type: 'text/css', contenu: await lire('client/theme-pixel.css') };
