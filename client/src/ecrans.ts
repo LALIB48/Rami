@@ -3,6 +3,7 @@
 import { JOUEURS_MAX, LIMITE_MAX, LIMITE_MIN, type Vue } from '../../moteur/src/index.ts';
 import type { MessageClient } from '../../serveur/src/protocole.ts';
 import { bouton, carte, duree, el } from './affichage.ts';
+import { adresseInvitation, serveurCourant } from './adresse.ts';
 import { envoyer } from './connexion.ts';
 import { dire, exclure, jeu, lancer, type Etat } from './jeu.ts';
 import { ACTIONS } from './raccourcis.ts';
@@ -30,8 +31,8 @@ export function accueil(entrer: (demande: MessageClient) => void): Node[] {
     bouton('Jouer contre des bots', seul))];
 }
 
-function invitation(): Node {
-  const lien = el('input', { value: location.href, readOnly: true, id: 'lien', onclick: () => lien.select() });
+function invitation(code: string): Node {
+  const lien = el('input', { value: adresseInvitation(serveurCourant(), code), readOnly: true, id: 'lien', onclick: () => lien.select() });
   return el('div', { className: 'ligne' }, lien, bouton('Copier le lien', () => {
     if (navigator.clipboard) navigator.clipboard.writeText(lien.value).then(() => dire('Lien copié.'), () => lien.select());
     else lien.select();
@@ -48,7 +49,7 @@ export function salon(e: Etat, quitter: () => void): Node[] {
   return [el('section', { className: 'accueil' },
     el('h1', {}, `Salon ${e.code}`),
     choixTheme(),
-    invitation(),
+    invitation(e.code),
     el('ul', {}, ...e.membres.map((m) => el('li', { className: m.connecte ? '' : 'absent' },
       m.nom, m.id === e.hote ? el('small', {}, 'hôte') : retirer(e, m)))),
     el('div', { className: 'ligne' }, el('p', {}, `${presents} sur ${JOUEURS_MAX} joueurs`), ajouterBot(e)),
@@ -98,7 +99,7 @@ function reglagesSalon(e: Etat, quitter: () => void): (Node | string)[] {
   return [
     el('h2', {}, `Salon ${e.code}`),
     choixTheme(),
-    invitation(),
+    invitation(e.code),
     el('p', {}, 'On peut arriver en cours de partie : on joue dès la manche suivante, avec le score de celui qui a le plus de points.'),
     el('ul', { className: 'membres' }, ...e.membres.map((m) => el('li', {},
       el('span', {}, m.nom, el('small', {}, [m.id === e.hote && 'hôte', !m.connecte && 'déconnecté'].filter(Boolean).join(', '))),

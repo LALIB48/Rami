@@ -9,15 +9,24 @@
   "scripts": {
     "start": "node serveur/src/index.ts",
     "dev": "node --watch serveur/src/index.ts",
+    "dev:client": "vite",
+    "build:mobile": "vite build --mode mobile",
+    "mobile:sync": "npm run build:mobile && cap sync android",
+    "mobile:open": "cap open android",
+    "android:debug": "npm run mobile:sync && node scripts/android-debug.mjs",
     "test": "node --test \"moteur/tests/*.test.ts\" \"bots/tests/*.test.ts\" \"serveur/tests/*.test.ts\" \"client/tests/*.test.ts\"",
     "verifier": "tsc"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.7.2",
     "@types/node": "^22.0.0",
     "@types/ws": "^8.18.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "vite": "8.4.6"
   },
   "dependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/core": "8.7.2",
     "ws": "^8.18.0"
   }
 }

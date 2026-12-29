@@ -1,6 +1,7 @@
 // Le lien avec le serveur, qui se rétablit tout seul après une coupure.
 
 import type { MessageClient, MessageServeur } from '../../serveur/src/protocole.ts';
+import { adresseSocket, serveurCourant } from './adresse.ts';
 
 /** La place du joueur, gardée par onglet : deux onglets sont donc deux joueurs différents. */
 export type Place = { code: string; nom: string; jeton: string };
@@ -29,7 +30,7 @@ export function lireCopie(code: string): string | null {
 let ws: WebSocket | null = null;
 
 export function connecter(premier: () => MessageClient, recevoir: (m: MessageServeur) => void, etat: (texte: string) => void): void {
-  const w = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`);
+  const w = ws = new WebSocket(adresseSocket(serveurCourant()));
   w.onopen = () => { etat(''); w.send(JSON.stringify(premier())); };
   w.onmessage = (e) => { if (w === ws) recevoir(JSON.parse(e.data)); };
   w.onclose = (e) => {
