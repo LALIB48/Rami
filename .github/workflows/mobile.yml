@@ -22,9 +22,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-      - name: Installer le SDK Android
-        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Installer le SDK Android 36
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: 'false'
       - run: npm ci
       - run: npm run verifier
       - run: npm test
