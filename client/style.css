@@ -149,7 +149,7 @@ nav button { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .resultat li small { color: #e9c9b4; }
 
 /* Chat */
-#chat[hidden], .discussion[hidden] { display: none; }
+#chat[hidden], .discussion[hidden], .titre-chat { display: none; }
 .ouvrir { position: fixed; left: 14px; bottom: 14px; z-index: 72; min-height: 38px; padding: 0 12px; border: 1px solid #ffffff2e; border-radius: 8px; background: #2c1b18; }
 .ouvrir b:not(:empty) { margin-left: 7px; padding: 1px 7px; border-radius: 10px; background: #c8102e; font-size: 13px; }
 .discussion { position: fixed; left: 14px; bottom: 206px; z-index: 72; display: flex; flex-direction: column; width: 310px; height: min(330px, calc(100dvh - 280px)); border-radius: 14px; background: #1c0f0df5; box-shadow: 0 0 0 1px var(--or), 0 16px 40px #000c; overflow: hidden; }

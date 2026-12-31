@@ -13,7 +13,10 @@ const bulles = document.getElementById('bulles')!;
 
 const liste = el('div', { className: 'fil', role: 'log' });
 const champ = el('input', { id: 'message-chat', placeholder: 'Ton message', maxLength: 300, autocomplete: 'off' });
-const panneau = el('section', { className: 'discussion', hidden: true }, liste, champ);
+// Le titre est visible dans Atelier ; les autres thèmes gardent leur agencement.
+const titre = el('h2', { className: 'titre-chat' }, 'Chat');
+const panneau = el('section', { className: 'discussion', hidden: true }, titre, liste, champ);
+panneau.setAttribute('aria-label', 'Chat du salon');
 const compteur = el('b', {});
 const touche = el('kbd', {});
 const bouton = el('button', { type: 'button', className: 'ouvrir', onclick: () => (panneau.hidden ? ouvrir(true) : fermerChat()) }, 'Chat', compteur, touche);

@@ -7,6 +7,8 @@ test('Normal est le thème par défaut et le thème de secours', () => {
   assert.equal(normaliserTheme('normal'), 'normal');
   assert.equal(normaliserTheme('bled'), 'bled');
   assert.equal(normaliserTheme('arcane'), 'arcane');
+  assert.equal(normaliserTheme('pixel'), 'pixel');
+  assert.equal(normaliserTheme('atelier'), 'atelier');
 });
 
 test('le choix du thème est une préférence locale indépendante', () => {
@@ -20,6 +22,10 @@ test('le choix du thème est une préférence locale indépendante', () => {
   assert.equal(lireTheme(stockage), 'bled');
   garderTheme(stockage, 'arcane');
   assert.equal(lireTheme(stockage), 'arcane');
+  garderTheme(stockage, 'pixel');
+  assert.equal(lireTheme(stockage), 'pixel');
+  garderTheme(stockage, 'atelier');
+  assert.equal(lireTheme(stockage), 'atelier');
   garderTheme(stockage, 'normal');
   assert.equal(lireTheme(stockage), 'normal');
   assert.equal(valeurs.get('rami-place'), 'place du joueur');
@@ -31,4 +37,6 @@ test('un navigateur refusant le stockage peut toujours jouer', () => {
   assert.equal(lireTheme(stockage), 'normal');
   assert.doesNotThrow(() => garderTheme(stockage, 'bled'));
   assert.doesNotThrow(() => garderTheme(stockage, 'arcane'));
+  assert.doesNotThrow(() => garderTheme(stockage, 'pixel'));
+  assert.doesNotThrow(() => garderTheme(stockage, 'atelier'));
 });
