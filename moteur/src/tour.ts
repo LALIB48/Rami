@@ -166,10 +166,13 @@ function retirer(place: Place, ids: readonly string[]): Carte[] {
 /** Retire des cartes pour les mettre sur la table, avec les vérifications communes. */
 function sortir(m: Manche, place: Place, ids: readonly string[]): Carte[] {
   exiger(place.carteDuTour !== null, "Prends d'abord une carte.");
-  exiger(!place.doitPoser || ids.includes(place.carteDuTour), "Pose d'abord la carte ramassée, ou rends-la.");
+  // Une fois tallé, on peut préparer la place de la carte ramassée, par exemple avec un joker.
+  const laPose = place.doitPoser && ids.includes(place.carteDuTour);
+  exiger(!place.doitPoser || laPose || place.aTalle, "Pose d'abord la carte ramassée, ou rends-la.");
   const cartes = retirer(place, ids);
   exiger(place.main.length > 0, 'Garde une carte à jeter pour finir.');
-  if (place.doitPoser) {
+  exiger(!place.doitPoser || laPose || place.main.length > 1, 'Garde une carte à jeter, en plus de la carte ramassée.');
+  if (laPose) {
     place.doitPoser = false;
     m.carteDonneur = null; // le premier tour de table est fini
     passerAuSuivant(m, place);
@@ -244,11 +247,7 @@ function finir(partie: Partie, place: Place, position: number, groupes: readonly
   exiger(place.carteDuTour !== null, "Prends d'abord une carte.");
   exigerFin(partie, place);
   if (groupes.length && !place.aTalle) taller(partie, place, groupes);
-  else {
-    // La carte ramassée doit être posée en premier.
-    const presse = (g: readonly string[]) => Number(place.doitPoser && g.includes(place.carteDuTour!));
-    for (const g of groupes.toSorted((a, b) => presse(b) - presse(a))) poser(partie.manche, place, g);
-  }
+  else for (const g of groupes) poser(partie.manche, place, g);
   exiger(place.main.length === 1, 'Pour finir, il ne doit rester qu\'une carte à jeter.');
   jeter(partie, place, position, carte);
 }

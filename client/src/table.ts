@@ -157,7 +157,11 @@ function centre(v: Vue): HTMLElement {
 
 /** Ce que j'ai à faire, ou qui on attend et pourquoi. */
 function statut(v: Vue): string {
-  if (v.doitPoser) return 'Pose la carte ramassée, ou rends-la.';
+  if (v.doitPoser) {
+    return v.joueurs.find((j) => j.id === jeu.moi)?.aTalle
+      ? 'Pose la carte ramassée avant de jeter, ou rends-la. Tu peux poser d’autres cartes avant elle.'
+      : 'Pose la carte ramassée, ou rends-la.';
+  }
   if (v.carteDuTour) {
     if (v.main.length === 1 && v.avantMoi.length) {
       const noms = v.avantMoi.map((id) => v.joueurs.find((j) => j.id === id)?.nom);

@@ -72,6 +72,38 @@ test('la carte ramassée doit être posée ou rendue, et le suivant attend', () 
   assert.equal(place(q, 'A').main.length, 15);
 });
 
+test('après avoir tallé, on peut poser un joker avant la carte ramassée', () => {
+  let p = enchainer(table([`${GROS} JK 2p 7k 3k`, '8t 2c 4c 6k 8c 10p Dk Ak 3t 5p 7c 9k Vt Rt'], '2t 5k'), ['A', PIOCHER]);
+  p = enchainer(p, taller(p, 'A', 'Rp Rc Rk', '9c 10c Vc Dc', '4t 5t 6t'));
+  p = enchainer(p, jeter(p, 'A', '2p'), ['B', PIOCHER]);
+  p = enchainer(p, jeter(p, 'B', '8t'), ['A', RAMASSER]);
+  const completer = (q: Partie, carte: string): [string, Coup] =>
+    ['A', { type: 'completer', combinaison: 2, cartes: ids(q, 'A', carte) }];
+  refuse(p, completer(p, '8t'), /ne vont pas/); // il manque le 7
+  p = enchainer(p, completer(p, 'JK')); // 4-5-6-joker : le joker est le 7
+  refuse(p, jeter(p, 'A', '3k'), /ramassée/); // elle reste à poser
+  refuse(p, ['B', PIOCHER], /précédent/); // et le suivant attend toujours
+  const fini = enchainer(p, completer(p, '8t'), ['B', PIOCHER]);
+  assert.equal(fini.manche.table[2]!.cartes.length, 5);
+  enchainer(fini, jeter(fini, 'A', '3k'));
+  // S'il la rend, ce qu'il a posé reste sur la table, et il pioche
+  const rendue = enchainer(p, ['A', { type: 'rendre' }], ['A', PIOCHER]);
+  assert.equal(rendue.manche.table[2]!.cartes.length, 4);
+});
+
+test('avant de poser la carte ramassée, on garde toujours de quoi jeter', () => {
+  let p = enchainer(table([`${GROS} JK 2p 7k 3k`, '8t 2c 4c 6k 8c 10p Dk Ak 3t 5p 7c 9k Vt Rt'], '2t 5k'), ['A', PIOCHER]);
+  p = enchainer(p, taller(p, 'A', 'Rp Rc Rk', '9c 10c Vc Dc', '4t 5t 6t'));
+  p = enchainer(p, jeter(p, 'A', '2p'), ['B', PIOCHER]);
+  p = enchainer(p, jeter(p, 'B', '8t'));
+  place(p, 'A').main = place(p, 'A').main.filter((c) => c.joker || c.rang === 3);
+  p = enchainer(p, ['A', RAMASSER]); // JK, 3k et le 8t
+  const joker: Coup = { type: 'completer', combinaison: 2, cartes: ids(p, 'A', 'JK') };
+  assert.equal(place(enchainer(p, ['A', joker]), 'A').main.length, 2);
+  place(p, 'A').main = place(p, 'A').main.filter((c) => c.joker || c.rang === 8);
+  refuse(p, ['A', joker], /Garde une carte à jeter/);
+});
+
 test('71 points pile suffisent pour taller, 70 non', () => {
   const dixEtSuivi = ['10p 10c 10k 10t', '4c 5c 6c']; // 40 + 15 = 55
   const main = `${dixEtSuivi.join(' ')} 4p 4c 4k 4t 5p 5k 5t`; // 16 points de 4, ou 15 points de 5

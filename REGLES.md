@@ -39,6 +39,7 @@ Ce document fait référence : le moteur applique ce qui est écrit ici, et chaq
 - Hors carte du donneur, la carte ramassée doit être posée pendant ce tour, soit en tallant, soit sur la table.
 - Avec une seule carte en main, on ne peut plus ramasser : il faut piocher.
 - Tant qu'elle n'est pas posée, on peut la rendre et piocher à la place. Le joueur suivant attend ce choix.
+- Quand on a déjà tallé, on peut poser d'autres cartes avant elle, par exemple un joker sur 5-6-7 pour y mettre ensuite un 9 ramassé. Si on la rend quand même, ce qui est posé reste sur la table.
 
 ## Taller
 

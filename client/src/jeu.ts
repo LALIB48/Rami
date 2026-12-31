@@ -96,9 +96,6 @@ function poser(v: Vue): void {
   if (erreur) return dire('Dans ta sélection, des cartes ne forment ni un tiercé ni un suivi.');
   if (!groupes.length) return dire('Groupe d’abord tes combinaisons.');
   if (!v.joueurs.find((j) => j.id === jeu.moi)?.aTalle) return coup({ type: 'taller', combinaisons: groupes });
-  // La carte ramassée doit partir en premier.
-  const presse = (g: string[]) => Number(g.includes(v.carteDuTour ?? ''));
-  groupes.sort((a, b) => presse(b) - presse(a));
   for (const cartes of groupes) coup({ type: 'poser', cartes });
 }
 
